@@ -1,0 +1,15 @@
+{
+  "enabled": false,
+  "python": "/absolute/path/to/SP-Mem/.venv/bin/python",
+  "source": "/absolute/path/to/SP-Mem/src",
+  "chat_url": "http://127.0.0.1:11434/v1",
+  "chat_model": "your-local-chat-model",
+  "embedding_url": "http://127.0.0.1:11434/v1",
+  "embedding_model": "your-local-embedding-model",
+  "embedding_dims": 768,
+  "qdrant_url": "http://127.0.0.1:6333",
+  "recall_limit": 5,
+  "timeout": 60,
+  "recall_timeout": 8,
+  "max_chars": 12000
+}
