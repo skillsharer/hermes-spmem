@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/src/app/settings/memory/memory-layers.test.tsx b/apps/desktop/src/app/settings/memory/memory-layers.test.tsx
-index c041e7b..7808790 100644
+index c041e7bb0bfd2401c2a76c1763c0717dc1dbce49..7808790c8fe055040256b0dbd1c53f37cc0cd216 100644
 --- a/apps/desktop/src/app/settings/memory/memory-layers.test.tsx
 +++ b/apps/desktop/src/app/settings/memory/memory-layers.test.tsx
 @@ -171,3 +171,55 @@ describe('memory layers', () => {
@@ -59,7 +59,7 @@ index c041e7b..7808790 100644
 +  })
 +})
 diff --git a/apps/desktop/src/app/settings/memory/memory-layers.tsx b/apps/desktop/src/app/settings/memory/memory-layers.tsx
-index 4cae259..4c0de5c 100644
+index 4cae259c0a50bd26c6e950e89a73e4b85a089477..4c0de5c058e65d0cee56b7b5a9ad167620d3a4b9 100644
 --- a/apps/desktop/src/app/settings/memory/memory-layers.tsx
 +++ b/apps/desktop/src/app/settings/memory/memory-layers.tsx
 @@ -183,16 +183,60 @@ export function MemoryLayersSlot({ sectionId, subpage, ...panel }: MemoryLayersS
@@ -187,7 +187,7 @@ index 4cae259..4c0de5c 100644
    )
  }
 diff --git a/apps/desktop/src/types/hermes.ts b/apps/desktop/src/types/hermes.ts
-index 61ee1ef..79823de 100644
+index 61ee1efe4a4e5f0f7cc1513a232742641d877d3e..79823de0ea8353955a0dd597267a56f449b4e085 100644
 --- a/apps/desktop/src/types/hermes.ts
 +++ b/apps/desktop/src/types/hermes.ts
 @@ -1916,6 +1916,10 @@ export interface MemoryStatusResponse {
@@ -202,7 +202,7 @@ index 61ee1ef..79823de 100644
    }[]
    builtin_files: { memory: number; user: number }
 diff --git a/hermes_cli/web_server_memory.py b/hermes_cli/web_server_memory.py
-index 21ff011..e72134a 100644
+index 21ff011c5a6260c582ef821768d87d681f270f3f..e72134a5e5127fccdde68dc7d420a79e725dfaf5 100644
 --- a/hermes_cli/web_server_memory.py
 +++ b/hermes_cli/web_server_memory.py
 @@ -332,6 +332,24 @@ def _memory_provider_status(row: dict[str, Any], setup: dict[str, Any], configur

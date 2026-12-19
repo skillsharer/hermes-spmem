@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-memory-desktop-dev"
+version = "0.6.3"
+description = "Optional developer tool for the pinned Hermes Desktop source patch"
+requires-python = ">=3.10"
+
+[project.scripts]
+local-memory-desktop = "local_memory_desktop.desktop:main"
+
+[tool.setuptools]
+packages = ["local_memory_desktop"]
+package-dir = {local_memory_desktop = "."}
+
+[tool.setuptools.package-data]
+local_memory_desktop = ["secure-memory.patch"]

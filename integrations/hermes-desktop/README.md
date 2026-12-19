@@ -4,22 +4,32 @@ This experimental source patch adds a panel to **Settings â†’ Memory & Context â
 
 ## Try it in a development checkout
 
-Use a separate, clean Hermes source checkout. Keep the owner editor in the trusted owner account. Use synthetic data for the task account. From the root of this provider repository, with the Hermes backend's virtual environment activated, run the following in a POSIX shell or Git Bash. Replace the first path.
+The provider and Desktop patch tool are separate distributions. Run `python -m pip install .` at the provider repository root for normal provider discovery. Only install the developer tool if you want to modify a trusted, disposable Hermes source checkout. It does not modify signed applications, profiles, credentials or vaults.
+
+From the provider repository root, with the Hermes backend's virtual environment activated, use the same commands in a POSIX shell or PowerShell. Substitute your checkout root in both commands.
 
 ```sh
-HERMES=/absolute/path/to/hermes-agent
-PATCH="$PWD/integrations/hermes-desktop/secure-memory.patch"
-git -C "$HERMES" rev-parse HEAD
-git -C "$HERMES" apply --check "$PATCH" && git -C "$HERMES" apply "$PATCH"
-python -m pip install .
+python -m pip install ./integrations/hermes-desktop
+local-memory-desktop check "/path/to/hermes-agent"
+local-memory-desktop install "/path/to/hermes-agent"
 ```
 
-Compare the printed revision with the pinned commit before applying. Use the same checkout for both the backend and renderer. Follow the [profile and lease setup](../../docs/HERMES.md) for a disposable restricted task profile. The CLI trial runs a separate temporary profile and cannot provision an existing Desktop session.
+For a one-off check without installing the developer tool, use `python integrations/hermes-desktop/desktop.py check "/path/to/hermes-agent"`. Git must be on PATH. The tool works offline and verifies the checkout revision, the four target files and patch applicability. Repeating install is safe. Staged changes to the target files, unexpected contents or a partial installation stop the command. Inspect your changes before retrying. No reset, stash, commit, download or build runs automatically. The tool checks source files only. It cannot confirm which build a running Desktop is using.
+
+If your Hermes revision differs, keep it intact and create a separate worktree from a trusted clone containing the pinned commit.
+
+```sh
+git -C "/path/to/hermes-agent" worktree add --detach "/path/to/hermes-trial" 59ddb5483fa01671593b8ecaf3583566c0d1aa0a
+```
+
+Use the trial directory for the commands above. Keep the owner editor in the trusted owner account and use synthetic data for the task account.
+
+Use the same checkout for both the backend and renderer. Follow the [profile and lease setup](../../docs/HERMES.md) for a disposable restricted task profile. The CLI trial runs a separate temporary profile and cannot provision an existing Desktop session.
 
 In the **task backend's** environment set `LOCAL_MEMORY_DESKTOP_STATUS=1` to opt in to sharing permission metadata. Restart the backend. Run the patched Desktop development build against that local backend. With the pinned Node and pnpm versions from Hermes pm/lock.json, the renderer tests and Desktop development command are
 
 ```sh
-cd "$HERMES"
+cd "/path/to/hermes-agent"
 pnpm install --frozen-lockfile
 pnpm --dir apps/desktop exec vitest run src/app/settings/memory/memory-layers.test.tsx
 pnpm --dir apps/desktop dev
@@ -35,10 +45,13 @@ The existing GET /api/memory route is also used outside Desktop. With the flag e
 
 ## Remove
 
-Unset LOCAL_MEMORY_DESKTOP_STATUS and restart the backend to stop returning the snapshot. From the original shell with the same absolute paths, reverse only this patch after checking for conflicts.
+Unset LOCAL_MEMORY_DESKTOP_STATUS and restart the backend to stop returning the snapshot. To remove the source changes, run
 
 ```sh
-git -C "$HERMES" apply --reverse --check "$PATCH" && git -C "$HERMES" apply --reverse "$PATCH"
+local-memory-desktop remove "/path/to/hermes-agent"
+python -m pip uninstall local-memory-desktop-dev
 ```
 
-Restart the development build. Removing the patch does not change the provider, profiles or vault.
+Rebuild and restart the development app. Removing the patch leaves the provider, profiles and vault intact. Uninstalling the tool by itself leaves any existing checkout edits in place.
+
+See [the public API proposal](UPSTREAM.md) for a path toward a standalone Desktop plugin.

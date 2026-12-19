@@ -1,5 +1,7 @@
 # Hermes Desktop connection status
 
+Version 0.6.3 packages the [check, install and remove commands](../integrations/hermes-desktop/README.md) separately from the provider. See the [upstream proposal](../integrations/hermes-desktop/UPSTREAM.md) for the public plugin approach.
+
 Version 0.6.2 adds an optional [source patch and setup guide](../integrations/hermes-desktop/README.md) for the existing settings screen. It shows a permission snapshot and expiry for the active profile. It is not included in upstream releases.
 
 The [live owner editor](OWNER_EDITOR.md) lets the owner review proposals and edit encrypted Markdown during an active Hermes session. It runs in a separate process under the vault owner account. The Hermes renderer has no owner controls or passphrase input.

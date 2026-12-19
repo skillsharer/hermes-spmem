@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.6.2 — experimental [Hermes Desktop settings patch](integrations/hermes-desktop/README.md). Packaged Desktop and isolation remain unverified.**
+**v0.6.3 — optional [Hermes Desktop developer installer](integrations/hermes-desktop/README.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -21,6 +21,10 @@ The offline demo checks provider discovery, scoped retrieval and revocation with
 Follow the [live connection guide](docs/QUICKSTART.md) to issue a five-minute lease and run
 `local-memory-hermes connect` in a temporary profile on Linux, macOS or Windows.
 Existing Hermes files are outside the vault. Use test data only.
+
+## Desktop development
+
+The normal provider install leaves Hermes source untouched. To try the optional permission panel in a trusted, pinned source checkout, follow the [installation and rollback guide](integrations/hermes-desktop/README.md). The separate developer command checks compatibility before editing the checkout.
 
 ## Edit encrypted memory
 
