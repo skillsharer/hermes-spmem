@@ -188,8 +188,11 @@ def run(args):
     os.chdir(profile.parent)
     client = TaskClient.from_env()
     try:
-        if "read" not in client.check():
+        actions = client.check()
+        if "read" not in actions:
             raise PermissionError("Read lease required")
+        if getattr(args, "deliver_result", False) != ("deliver" in actions):
+            raise PermissionError("Explicit result delivery must match the lease")
         prompt = materialize(client, profile, prompt_id=args.prompt_id, soul_id=args.soul_id, skills=skills)
     finally:
         client.close()
@@ -202,9 +205,18 @@ def run(args):
         os.dup2(sink.fileno(), 1)
         os.dup2(sink.fileno(), 2)
     from cli import main as hermes_main
-    hermes_main(query=prompt, oneshot=True, model=args.model, provider="custom",
-                base_url=config["model"]["base_url"], api_key="local-only",
-                toolsets="memory", skills=list(skills) or None, quiet=True)
+    options = dict(query=prompt, oneshot=True, model=args.model, provider="custom",
+                   base_url=config["model"]["base_url"], api_key="local-only",
+                   toolsets="memory", skills=list(skills) or None, quiet=True)
+    if getattr(args, "deliver_result", False):
+        from .hermes_result import run_and_deliver
+        output_client = TaskClient.from_env()
+        try:
+            run_and_deliver(hermes_main, output_client, **options)
+        finally:
+            output_client.close()
+    else:
+        hermes_main(**options)
     return 0
 
 
@@ -217,6 +229,7 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--write-namespace")
     parser.add_argument("--capture-turn", action="store_true")
+    parser.add_argument("--deliver-result", action="store_true", help="Deliver final answer to owner-preallocated encrypted receipt")
     args = parser.parse_args()
     try:
         return run(args)

@@ -85,7 +85,7 @@ class TaskClient:
         return cls(transport, _token_file(env), home, scope, capture == "1")
 
     def call(self, action, **args):
-        if not self._token or action not in {"lease_status", "search", "read", "propose"} or {"action", "token"} & args.keys():
+        if not self._token or action not in {"lease_status", "search", "read", "propose", "deliver"} or {"action", "token"} & args.keys():
             raise TaskUnavailable("Secure memory unavailable")
         try:
             response = self._transport({"action": action, **args, "token": self._token})

@@ -167,3 +167,34 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(fake.main.call_args.kwargs["toolsets"], "memory")
         self.assertEqual(fake.main.call_args.kwargs["base_url"], "http://127.0.0.1:8000/v1")
         self.assertTrue(fake.main.call_args.kwargs["oneshot"])
+
+    def test_delivery_runtime_handoff(self):
+        work = self.root / "deliver-launch"
+        work.mkdir()
+        prompt = self.put("fact", "private query")
+        self.owner("revoke_lease",target_token=self.token)
+        grant = self.owner("grant",uid=1001,task="result",scopes=["alpha"],
+                           actions=["read","deliver"],result_namespace="outbox",ttl=60)
+        args = Namespace(skill=[],model="local-model",port=8000,write_namespace=None,
+                         capture_turn=False,prompt_id=prompt,soul_id=None,deliver_result=True)
+        fake = types.ModuleType("cli")
+        def driver(**kwargs):
+            self.assertEqual(kwargs["output_format"],"stream-json")
+            print(json.dumps({"type":"system","subtype":"init"}))
+            print(json.dumps({"type":"result","exit_code":0,"text":"private final"}))
+            raise SystemExit(0)
+        fake.main = driver
+        def client_factory():
+            return TaskClient(self.transport,grant["token"],work/"profile-home"/".hermes")
+        with patch("local_memory.hermes_runtime.WORK",work), \
+             patch("local_memory.hermes_runtime.verify_boundary"), \
+             patch("local_memory.hermes_runtime.os.umask"), \
+             patch("local_memory.hermes_runtime.os.chdir"), \
+             patch("local_memory.hermes_runtime.os.dup2"), \
+             patch.object(TaskClient,"from_env",side_effect=client_factory), \
+             patch("local_memory.hermes_check.check"), \
+             patch.dict(sys.modules,{"cli":fake}), patch.dict(os.environ,{},clear=True):
+            self.assertEqual(run(args),0)
+        record=self.owner("inspect",id=grant["result_id"])
+        self.assertEqual(record["content"],"private final")
+        self.assertEqual(record["status"],"delivered")

@@ -1,4 +1,6 @@
-# Disposable native Hermes runtime (experimental v0.5.1)
+# Disposable native Hermes runtime (experimental v0.5.1+)
+
+For optional encrypted final output introduced in v0.5.2, see [result delivery](RESULT_DELIVERY.md).
 
 **Only use synthetic data until the real runtime gates pass.** This is a
 protected-profile bootstrap on top of the existing sandbox, not an independent
@@ -105,10 +107,9 @@ uses the provider's existing redacted text proposal mechanism: encrypted
 inactive evidence, not a complete native session backup or guaranteed delivery.
 No native history/resume/export across task destruction; outputs are not
 forwarded to stdout or a host file. To inspect captured proposals use the
-trusted owner interface. If capture is off, task output may be lost entirely.
+trusted owner interface. If neither capture nor result delivery is enabled, task output may be lost entirely.
 Raw transcript/attachments/tool output are not automatically archived.
-An owner-approved secure output channel and encrypted resumable session store
-are separate future milestones.
+Optional owner-approved final output is available in v0.5.2 via [result delivery](RESULT_DELIVERY.md); an encrypted resumable session store remains a future milestone.
 
 During a live task, native files are plaintext **in tmpfs** and visible to
 processes in that task. Deletion/destruction is not RAM zeroization. The

@@ -38,6 +38,7 @@ class Lease:
     scopes: frozenset[str]
     actions: frozenset[str]
     expires: float
+    result_id: str | None = None
 
 
 class Service:
@@ -63,7 +64,7 @@ class Service:
     @staticmethod
     def _visible(obj, lease):
         return (obj["type"] == "record" and obj["namespace"] in lease.scopes
-                and obj["status"] == "active" and obj["kind"] not in {"secret", "evidence"})
+                and obj["status"] == "active" and obj["kind"] not in {"secret", "evidence", "result"})
 
     @staticmethod
     def _view(id_, obj):
@@ -96,8 +97,15 @@ class Service:
                         or type(ttl) is not int or not 1 <= ttl <= 3600
                         or not isinstance(scopes, list) or not 1 <= len(scopes) <= 64
                         or not isinstance(actions, list) or not actions
-                        or any(a not in ("search", "read", "propose") for a in actions)):
+                        or any(a not in ("search", "read", "propose", "deliver") for a in actions)):
                     raise ValueError("Invalid lease")
+                task = string(req.get("task"))
+                scopes = frozenset(map(namespace, scopes))
+                result_scope = req.get("result_namespace")
+                if ("deliver" in actions) != (result_scope is not None):
+                    raise ValueError("Delivery requires an explicit owner-selected result namespace")
+                if result_scope is not None:
+                    result_scope = namespace(result_scope)
                 # Remove expired capabilities; never persist bearer tokens.
                 self.leases = {k: v for k, v in self.leases.items() if v.expires > self.clock()}
                 if any(lease.uid == target for lease in self.leases.values()):
@@ -105,9 +113,17 @@ class Service:
                 if len(self.leases) >= 1024:
                     raise ValueError("Lease limit")
                 token = secrets.token_urlsafe(32)
-                self.leases[token] = Lease(target, string(req.get("task")), frozenset(map(namespace, scopes)),
-                                           frozenset(actions), self.clock() + ttl)
-                return {"token": token, "ttl": ttl}
+                result_id = None
+                if result_scope is not None:
+                    # Preallocated receipt survives task failure/restart; not readable or activatable by tasks.
+                    result_id = self.vault.insert({"type": "record", "kind": "result", "namespace": result_scope,
+                        "content": "", "status": "pending", "origin": "agent", "origin_uid": target,
+                        "authority": "evidence", "version": 1, "created": time.time(), "task": task})
+                self.leases[token] = Lease(target, task, scopes, frozenset(actions), self.clock() + ttl, result_id)
+                response = {"token": token, "ttl": ttl}
+                if result_id:
+                    response["result_id"] = result_id
+                return response
             if action == "revoke_lease":
                 return {"revoked": self.leases.pop(string(req.get("target_token")), None) is not None}
             if action == "put":
@@ -127,6 +143,8 @@ class Service:
             obj = self._record(id_)
             if action == "inspect":
                 return self._view(id_, obj)
+            if obj["kind"] == "result":
+                raise PermissionError("Result receipts are immutable owner-visible evidence")
             if action == "review":
                 decision = req.get("decision")
                 if decision == "activate" and obj["status"] == "proposed":
@@ -151,10 +169,31 @@ class Service:
             return self._view(id_, obj)
         if action == "lease_status":
             lease = self._lease(uid, req, None)
-            return {"scopes": sorted(lease.scopes), "actions": sorted(lease.actions)}
-        if action not in {"search", "read", "propose"}:
+            status = {"scopes": sorted(lease.scopes), "actions": sorted(lease.actions)}
+            if lease.result_id:
+                status["result_id"] = lease.result_id
+            return status
+        if action not in {"search", "read", "propose", "deliver"}:
             raise PermissionError("Denied")
         lease = self._lease(uid, req, action)
+        if action == "deliver":
+            if set(req) != {"action", "token", "content"} or not lease.result_id:
+                raise PermissionError("Denied")
+            content = string(req.get("content"), MAX_CONTENT)
+            # Reject unpaired Unicode surrogates and enforce transport-compatible content.
+            content.encode("utf-8")
+            obj = self._record(lease.result_id)
+            if obj["kind"] != "result":
+                raise PermissionError("Denied")
+            if obj["status"] == "delivered":
+                if obj["content"] != content:
+                    raise PermissionError("Result already delivered")
+            elif obj["status"] == "pending":
+                obj.update(content=content, status="delivered", delivered=time.time())
+                self.vault.replace(lease.result_id, obj)
+            else:
+                raise PermissionError("Denied")
+            return {"id": lease.result_id, "status": "delivered"}
         if action == "propose":
             if namespace(req.get("namespace")) not in lease.scopes:
                 raise PermissionError("Denied")
@@ -187,7 +226,7 @@ class Service:
         # No content, token, or query in audit. Results released only after commit.
         action = request.get("action")
         action = action if action in ("grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
-                                       "audit", "search", "read", "propose", "lease_status") else "unknown"
+                                       "audit", "search", "read", "propose", "deliver", "lease_status") else "unknown"
         token = request.get("token")
         lease = self.leases.get(token) if isinstance(token, str) else None
         task = lease.task if lease and lease.uid == uid else None
@@ -195,7 +234,8 @@ class Service:
             with self.vault.db:
                 result = self._dispatch(uid, request)
                 ids = ([item["id"] for item in result] if isinstance(result, list) else
-                       [result["id"]] if isinstance(result, dict) and "id" in result else [])
+                       [result["id"]] if isinstance(result, dict) and "id" in result else
+                       [result["result_id"]] if isinstance(result, dict) and action == "grant" and "result_id" in result else [])
                 self.vault.insert({"type": "audit", "action": action, "uid": uid,
                                    "outcome": "allow", "ids": ids, "task": task, "time": time.time()})
             return result

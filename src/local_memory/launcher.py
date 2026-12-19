@@ -140,7 +140,7 @@ def _dedicated_user(uid):
     return user
 
 
-def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions, ttl, command):
+def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions, ttl, command, result_namespace=None, on_result=None):
     if not sys.platform.startswith("linux"):
         raise RuntimeError("The systemd launcher requires Linux")
     if os.getuid() != 0 or os.geteuid() != 0:
@@ -151,8 +151,10 @@ def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions,
         raise ValueError("Invalid task duration")
     task = string(task)
     scopes = [namespace(scope) for scope in scopes]
-    if not scopes or not actions or any(action not in {"search", "read", "propose"} for action in actions):
+    if not scopes or not actions or any(action not in {"search", "read", "propose", "deliver"} for action in actions):
         raise ValueError("Invalid scope/actions")
+    if ("deliver" in actions) != (result_namespace is not None):
+        raise ValueError("Delivery requires result namespace")
     owner = pwd.getpwuid(owner_uid)
     socket_path = trusted_path(socket_path, owners={0, owner_uid}, expected="socket")
     if socket_path.stat().st_uid != owner_uid:
@@ -178,10 +180,14 @@ def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions,
         user = _dedicated_user(task_uid)
         # One unit per UID; service also rejects concurrent leases for that UID.
         unit = "local-memory-" + uuid.uuid4().hex + ".service"
-        grant = _owner_request(socket_path, owner, {"action":"grant", "uid":task_uid,
-                               "task":task, "scopes":scopes, "actions":actions, "ttl":ttl})
+        policy = {"action":"grant", "uid":task_uid, "task":task, "scopes":scopes, "actions":actions, "ttl":ttl}
+        if result_namespace is not None:
+            policy["result_namespace"] = namespace(result_namespace)
+        grant = _owner_request(socket_path, owner, policy)
         token = grant["token"]
         try:
+            if result_namespace is not None and on_result:
+                on_result(grant["result_id"])
             with tempfile.TemporaryDirectory(dir=RUNTIME) as temp:
                 credential = Path(temp) / "token"
                 fd = os.open(credential, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -212,15 +218,17 @@ def main():
     parser.add_argument("--rootfs", type=Path, required=True)
     parser.add_argument("--task", required=True)
     parser.add_argument("--scope", action="append", required=True)
-    parser.add_argument("--action", action="append", choices=["read","search","propose"], required=True)
+    parser.add_argument("--action", action="append", choices=["read","search","propose","deliver"], required=True)
     parser.add_argument("--ttl", type=int, default=300)
+    parser.add_argument("--result-namespace")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
     try:
         return run_task(socket_path=args.socket, owner_uid=args.owner_uid, task_uid=args.task_uid,
                         rootfs=args.rootfs, task=args.task, scopes=args.scope, actions=args.action,
-                        ttl=args.ttl, command=command)
+                        ttl=args.ttl, command=command, result_namespace=args.result_namespace,
+                        on_result=lambda id_: print(json.dumps({"result_id":id_}), flush=True))
     except (Exception, KeyboardInterrupt):
         # Do not echo token, task args or paths.
         print("Isolated task launch failed or interrupted", file=sys.stderr)

@@ -18,6 +18,7 @@ jobs:
         env:
           REQUIRE_IPC_TEST: "1"
       - run: python benchmarks/core.py --records 100 --queries 30
+      - run: python benchmarks/result_delivery.py --tasks 30
       - name: Real Linux UID isolation probe
         if: matrix.python-version == '3.12'
         run: sudo -n "$(command -v python)" tests/real_uid_probe.py

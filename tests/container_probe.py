@@ -87,6 +87,22 @@ def main():
         rc=backend.run(uid=61001,task="probe",scopes=["alpha"],actions=["read"],ttl=30,
                        command=["/usr/local/bin/python","-I","-c",PROBE,*ids])
         assert rc==0,f"Isolated probe failed (exit {rc})"
+        receipts=[]
+        delivery_code = """import os
+from pathlib import Path
+from local_memory.ipc import request
+p=dict(action='deliver',token=Path(os.environ['LOCAL_MEMORY_TOKEN_FILE']).read_text(),content='synthetic output canary')
+r=request(os.environ['LOCAL_MEMORY_SOCKET'],p,expected_uid=int(os.environ['LOCAL_MEMORY_OWNER_UID']))
+assert r['ok'] and r['result']['status']=='delivered'
+p=dict(action='read',token=p['token'],id=r['result']['id'])
+assert not request(os.environ['LOCAL_MEMORY_SOCKET'],p,expected_uid=int(os.environ['LOCAL_MEMORY_OWNER_UID']))['ok']
+"""
+        rc=backend.run(uid=61001,task="delivery",scopes=["alpha"],actions=["read","deliver"],ttl=30,
+                       result_namespace="outbox",on_result=receipts.append,
+                       command=["/usr/local/bin/python","-I","-c",delivery_code])
+        assert rc==0 and len(receipts)==1,"Result delivery failed"
+        receipt=backend.owner_request({"action":"inspect","id":receipts[0]})
+        assert receipt["status"]=="delivered" and receipt["content"]=="synthetic output canary"
         rc=backend.run(uid=61001,task="fresh-profile",scopes=["alpha"],actions=["read"],ttl=30,
                        command=["/usr/local/bin/python","-I","-c",
                            "from pathlib import Path; assert not Path('/work/profile-home').exists(); assert not Path('/var/tmp/task-canary').exists()"])

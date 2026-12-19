@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.5.1 — research prototype, disposable Hermes runtime milestone (not production-ready; isolation gate open).**
+**v0.5.2 — research prototype, encrypted task result milestone (not production-ready; isolation gate open).**
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It
@@ -15,10 +15,11 @@ or call memory/embedding APIs. The repository name is retained for now.
 - A local service uses kernel peer identity (POSIX Unix sockets and Windows named pipes) and expiring,
   owner-issued, exact-namespace capabilities. An agent cannot grant itself access,
   enumerate the vault, or activate its own proposed memory.
-- Secrets and raw evidence are never returned by agent read/search. The owner
+- Secrets, raw evidence and task results are never returned by agent read/search. The owner
   can inspect them. Credential **use without read** is a future integration,
   not implemented. Released ordinary records can still be leaked by an agent.
-- Owner can inspect, review, edit and revoke records. Edits retain revoked prior
+- Optional [encrypted final result delivery](docs/RESULT_DELIVERY.md) gives the owner a one-time result receipt without saving native transcripts.
+- Owner can inspect, review, edit and revoke ordinary records. Edits retain revoked prior
   revisions; encrypted audit entries record outcomes and returned record IDs.
 - Offline verified encrypted backup/restore, full vault-key rotation, exact document import as inactive proposals, and exclusive maintenance locking.
 - Optional trusted systemd launcher with dedicated UID, separate rootfs, temporary task workspace and network restriction. Actual systemd enforcement remains unverified in this environment. See [deployment guide](docs/DEPLOYMENT.md).
@@ -101,7 +102,7 @@ Owner-only actions: `put(namespace,kind,content)`, `inspect(id)`,
 `audit(after?)`. List/audit return at most 20 entries per page, sorted by opaque
 ID; pass the last ID as `after`. Audit is not a tamper-proof ledger.
 Agent actions require a capability: `lease_status()` (no record content), `search(query,limit?)`, `read(id)`,
-`propose(namespace,kind,content)`. Proposals are inactive until owner review.
+`propose(namespace,kind,content)`, and optional `deliver(content)` with a dedicated owner-selected result namespace. Proposals are inactive until owner review; results remain immutable owner-only evidence.
 Facts are evidence, not policy. Owner-approved skill/document authority is
 explicit metadata, not protection against instructions embedded in model input.
 

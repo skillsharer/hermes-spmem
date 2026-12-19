@@ -97,3 +97,18 @@ the probe, true Hermes persistence, local LLM run, full output/canary scan,
 platform/guest swap behavior and CI are **not verified** here. No new
 latency or RSS comparison is claimed because core storage/retrieval is
 unchanged and this runtime has not been run with a real model.
+
+## v0.5.2 encrypted final result delivery
+Linux development environment, Python 3.12.16: 57 of 61 tests passed, four
+skipped (three Windows native tests and one Unix socket EPERM). Nine new tests
+cover one-time owner-only receipts, exact encrypted content, cross-peer and
+scope denial, revocation/restart/expiry, no success for incomplete/failed runs,
+bounded event parsing, actual pinned StreamJsonEmitter and mocked runtime handoff.
+
+Synthetic direct-service commit + audit benchmark (100 deliveries, 10,031
+characters each): 100/100 verified owner reads, 0 plaintext canaries in the
+vault file, p50 0.112 ms, p95 0.205 ms, vault 1,269,760 bytes including
+receipts and audit. Single development run, not fsync durability measurement,
+not IPC/model latency or memory-usage comparison with stock Hermes. Actual
+container and real Hermes probe not executed here; Docker unavailable. No
+credential broker or resumable native transcript store implemented.

@@ -199,12 +199,14 @@ class Backend:
         info, = self.json_call(["container","inspect",self.workspace+"-service"])
         validate_service(info,self.workspace,self.image)
 
-    def run(self, *, uid, task, scopes, actions, ttl, command):
+    def run(self, *, uid, task, scopes, actions, ttl, command, result_namespace=None, on_result=None):
         self.verify_service()
         task = string(task)
         scopes = [namespace(scope) for scope in scopes]
-        if not scopes or not actions or any(action not in {"read","search","propose"} for action in actions):
+        if not scopes or not actions or any(action not in {"read","search","propose","deliver"} for action in actions):
             raise ValueError("Invalid task policy")
+        if ("deliver" in actions) != (result_namespace is not None):
+            raise ValueError("Delivery requires result namespace")
         name = self.workspace+"-task-"+uuid.uuid4().hex[:16]
         args = task_args(self.workspace,self.image,name,uid,ttl,command)
         # One active lease per UID enforced by the service. Refuse a stale task
@@ -214,10 +216,14 @@ class Backend:
                               "--filter",f"label=org.local-memory.uid={uid}","--format","{{.ID}}"]).stdout.strip()
         if existing:
             raise PermissionError("Task identity has a running container")
-        grant = self.owner_request({"action":"grant","principal":uid,"task":task,
-                                    "scopes":scopes,"actions":actions,"ttl":ttl})
+        policy = {"action":"grant","principal":uid,"task":task,"scopes":scopes,"actions":actions,"ttl":ttl}
+        if result_namespace is not None:
+            policy["result_namespace"] = namespace(result_namespace)
+        grant = self.owner_request(policy)
         token = grant["token"]
         try:
+            if result_namespace is not None and on_result:
+                on_result(grant["result_id"])
             # Child receives only one stdin credential frame. No output retained.
             return self.call(args,data=(token+"\n").encode(),timeout=ttl+30,check=False).returncode
         finally:
@@ -240,8 +246,9 @@ def main():
     run.add_argument("--uid",type=int,required=True)
     run.add_argument("--task",required=True)
     run.add_argument("--scope",action="append",required=True)
-    run.add_argument("--action",action="append",choices=["read","search","propose"],required=True)
+    run.add_argument("--action",action="append",choices=["read","search","propose","deliver"],required=True)
     run.add_argument("--ttl",type=int,default=300)
+    run.add_argument("--result-namespace")
     run.add_argument("command",nargs=argparse.REMAINDER)
     args = parser.parse_args()
     try:
@@ -256,7 +263,8 @@ def main():
         else:
             command = args.command[1:] if args.command[:1]==["--"] else args.command
             return backend.run(uid=args.uid,task=args.task,scopes=args.scope,actions=args.action,
-                               ttl=args.ttl,command=command)
+                               ttl=args.ttl,command=command,result_namespace=args.result_namespace,
+                               on_result=lambda id_: print(json.dumps({"result_id":id_}), flush=True))
         return 0
     except (Exception, KeyboardInterrupt):
         print("Local container operation failed or interrupted",file=sys.stderr)

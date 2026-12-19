@@ -110,3 +110,15 @@ proposals remain the only automatic durable turn capture. The kernel guard,
 actual Hermes loop, inference server and native persistence canary coverage
 must be validated on the target engine before real data. See
 [PROTECTED_RUNTIME.md](docs/PROTECTED_RUNTIME.md).
+
+## Encrypted result receipt (v0.5.2)
+Delivery requires a separate capability and owner-chosen output namespace.
+Only the live lease principal can fill its preallocated result record; a
+same-content retry is idempotent and a changed reply is denied. Results are
+owner-inspectable evidence and cannot be recalled, activated or edited. The
+runner takes only a valid successful terminal event and requires commit
+acknowledgement; no transcript is persisted by the result sink. This does
+not attest answer truth or prevent an authorized compromised task from
+submitting arbitrary text (including data it could already read). Owner
+inspection, host/guest/engine trust and real Hermes runtime gates remain.
+See docs/RESULT_DELIVERY.md.
