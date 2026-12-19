@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.7.2 — [plaintext trial checks](docs/RESIDUE.md) and standalone [Hermes Desktop status plugin](docs/STANDALONE_DESKTOP.md). Packaged Desktop and isolation remain unverified.**
+**v0.8.0 — [Graphical setup preview](docs/SETUP.md) for the encrypted vault, Hermes provider and optional [Desktop status panel](docs/STANDALONE_DESKTOP.md). Native builds and Desktop profile inheritance remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 

@@ -1,5 +1,7 @@
 # Secure memory in Settings → Plugins
 
+For the guided provider and vault trial, see [Graphical setup](SETUP.md). The Git installation below installs the status panel separately.
+
 Version 0.7.0 adds a standalone, read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
 
 ## Install from the Desktop GUI

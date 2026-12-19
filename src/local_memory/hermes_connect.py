@@ -90,7 +90,7 @@ def demo(root):
     return 0
 
 
-def connect(root, args):
+def task_environment(root, args):
     if privileged():
         raise PermissionError("Use a restricted task account")
     profile = create_profile(root, args.model, args.port)
@@ -109,6 +109,11 @@ def connect(root, args):
         path = root / "lease"
         write_private(path, prompt_password("Short-lived task lease (hidden): "))
     env["LOCAL_MEMORY_TOKEN_FILE"] = str(path)
+    return env
+
+
+def connect(root, args):
+    env = task_environment(root, args)
     # Verify the actual OS peer and lease before importing the Hermes CLI.
     auditing = getattr(args, "audit_trial", False)
     client = TaskClient.from_env(env)
@@ -137,7 +142,7 @@ def connect(root, args):
                                "--toolsets", "memory"], env=env, cwd=root).returncode
     finally:
         if auditing:
-            report = residue.scan([root], markers, lease_file=None if args.token_file else path)
+            report = residue.scan([root], markers, lease_file=None if args.token_file else Path(env["LOCAL_MEMORY_TOKEN_FILE"]))
             print(json.dumps({"residue": report}, sort_keys=True))
     return code or (residue.exit_code(report) if auditing else 0)
 

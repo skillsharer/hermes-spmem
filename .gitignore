@@ -13,3 +13,4 @@ build/
 *.gguf
 
 *.sock
+integrations/*.whl
