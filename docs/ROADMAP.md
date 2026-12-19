@@ -1,0 +1,44 @@
+# Implementation roadmap and release gates
+
+The objective is measurable improvement over stock Hermes and a realistically
+hardened Hermes, not merely adding encryption or claiming new algorithms.
+Release numbers refer to planned milestones, not promises. Keep the existing
+repository name until the maintainer renames it.
+
+| Version | Scope | Gate before moving forward |
+|---|---|---|
+| 0.3.0 foundation | Encrypted exact-value records, independent local Linux IPC, UID-bound task leases, review/authority, owner editing, audit, synthetic benchmark | Wrong key/tamper rejection, zero unauthorized reads in test cases, no plaintext canaries, deterministic benign recall; report limits |
+| 0.4.0 deployment | Trusted launcher and dedicated service identity, isolated whole task process, separate concurrent task identities, OS-level egress restriction, lifecycle, verified import/backup/restore, key rotation; evaluate SQLCipher vs encrypted-row backend | Real two-UID adversarial tests, restricted filesystem/network probes, restart/recovery, canary scans including logs and backups; macOS feasibility only after Linux |
+| 0.5.0 native Hermes | Minimal provider plugin (not SP-Mem adapter), pinned upstream commit, mediate prefetch/search/turn proposal, native memory off where appropriate, protect SOUL/skills/session DB/history/logs and export routes; credential use through existing narrowly scoped Hermes broker; no general secrets tool | Real Hermes runs with isolated process and local LLM; no bypass via terminal, session search, native files, export or broker; secret use without raw disclosure |
+| 0.6.0 integrity + owner UX | Trusted ingress identity and conservative lineage, confidentiality inheritance, version-specific revocation, owner review and editing in native Hermes Desktop, separate admin auth; optional FTS/semantic retrieval if measured | Poisoning persistence/activation/repair tests; provenance cannot be self-promoted; GUI/CLI parity and no persistent plaintext copies; evaluate indexing quality |
+| 0.7.0 evaluation | Repeatable stock/hardened/plugin/overlap baseline, ablations (encryption, scope, review individually), independent security review, performance tuning based on profiles | Publish raw synthetic runs, configs, pinned revisions, hardware, failures, confidence intervals, no cherry picking |
+| 1.0 | Stable APIs, documented deployment, upgrade/recovery, supported platforms, threat model checked against real setup | Community review, release checklist, no unresolved high-severity issues within declared threat model |
+
+## Research design decisions
+- Compartment already offers encrypted local memory, review/ACL-related features
+  and a Hermes plugin; compare actual documented setup rather than assume novelty.
+- ZMem supplies a useful model of typed memory, provenance and lifecycle;
+  Agent Vault Protocol motivates session capabilities and explicit permissions.
+- Fides and CaMeL motivate deterministic authority/data-boundary enforcement;
+  IntentCap motivates task-limited capabilities; MemoryDojo/MemSecBench motivate
+  measuring persistent poisoning, activation and repair separately.
+- NIST SP 800-207 / IAM-style least privilege: trust neither agent-supplied role
+  nor model classification as authorization. Default deny, trusted task grant,
+  bounded duration and exact namespaces. Do not build a new general IAM system.
+- SP-Mem motivates separating useful information and sensitive values; this
+  prototype retains exact content and separates release from retention.
+- SQLCipher was the earlier candidate; v0.3 uses standard-library SQLite plus
+  the maintained cryptography library because native SQLCipher is not installed
+  in the development environment. The encrypted-row scan is intentionally simple,
+  but scales poorly (including audit). Benchmark before changing storage.
+- No mandatory local embedding classifier, remote memory API, vector DB, custom
+  encryption primitive, Merkle graph, hardware vault or general credential broker.
+  Reuse upstream features where sufficient. Do not treat encryption or task
+  scoping as novel by itself; the hypothesis is their integration and measured
+  security/utility tradeoff at the full Hermes boundary.
+
+## Definition of done for the community proposal
+Demonstrate added benefit against hardened Hermes, not just stock. If hardened
+Hermes or another existing project achieves the same results with less complexity,
+prefer improving that project. Publish failed tests and benchmark limitations;
+do not claim resistance to running root or leakage of already released context.

@@ -11,3 +11,5 @@ build/
 *.db-shm
 *.sqlite*
 *.gguf
+
+*.sock

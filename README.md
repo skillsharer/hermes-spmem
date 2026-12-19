@@ -1,165 +1,104 @@
-# Local Memory Engine
+# Local secure agent memory
+**v0.3.0 — research prototype, milestone 1 (not production-ready).**
 
-**v0.2.0 — experimental independent memory library.** The repository and
-distribution keep their existing name until the maintainer renames them.
-The Python package is `local_memory`.
+This project tests whether an independently enforced, encrypted, task-scoped
+knowledge service can improve agent memory without sacrificing utility. It
+supersedes the previous plaintext filtering engine; it does not depend on SP-Mem
+or call memory/embedding APIs. The repository name is retained for now.
 
-A local-first memory engine that retains useful, approved knowledge instead of
-a dossier about the person using it. Inspired by SP-Mem's separation of
-knowledge and private values, but implemented independently. This is not a
-fork, adapter, or reproduction of SP-Mem.
+## What exists today
 
-## Architecture
+- Exact sensitive facts, documents, skills, evidence and secrets are stored as
+  authenticated encrypted records, not filtered or silently discarded.
+- SQLite contains ciphertext with opaque random object IDs; a random AES-256-GCM
+  vault key is wrapped under a scrypt-derived passphrase key.
+- A Linux Unix socket service uses kernel peer identity and expiring,
+  owner-issued, exact-namespace capabilities. An agent cannot grant itself access,
+  enumerate the vault, or activate its own proposed memory.
+- Secrets and raw evidence are never returned by agent read/search. The owner
+  can inspect them. Credential **use without read** is a future integration,
+  not implemented. Released ordinary records can still be leaked by an agent.
+- Owner can inspect, review, edit and revoke records. Edits retain revoked prior
+  revisions; encrypted audit entries record outcomes and returned record IDs.
+- No remote endpoints, telemetry, embeddings, model downloads or LLM requirement
+  in this runtime. Installation may download Python dependencies.
 
 ```mermaid
 flowchart TD
-    A[Conversation in caller memory] --> B[Input screening]
-    B --> C[Optional local GGUF extraction]
-    C --> D[Screened draft lessons in RAM]
-    D --> E[Caller review and explicit approval]
-    M[Manually authored lesson] --> E
-    E --> F[Independent write screening]
-    F --> G[Optional local embedding]
-    G --> H[(SQLite: approved lessons and optional vectors)]
-    Q[Recall query] --> R[Screening and lexical or semantic search]
-    H --> R
-    R --> S[Screened memory hits, untrusted reference data]
+    O[Trusted owner CLI] -->|Kernel UID| S[Local memory service]
+    H[Restricted task process] -->|Kernel UID + lease| S
+    S --> P[Deterministic policy and review]
+    P --> V[(Encrypted SQLite records and audit)]
+    P --> R[Only authorized active non-secret records]
 ```
 
-- **Zero required runtime dependencies:** Python standard library and SQLite.
-- **No HTTP server, SDK for cloud APIs, SP-Mem checkout, subprocess bridge,
-  Hermes plugin, Qdrant or Neo4j.** The core does not make network requests.
-- Automatic *proposal* and semantic retrieval are optional, using existing
-  local GGUF files through in-process llama.cpp inference.
-- No exact-value mapping or hydration, no raw conversation history, no user
-  dossier, no automatic persistence of model output.
-- One database file per trust boundary. Plaintext approved lessons, optional
-  embeddings, and minimal indexing metadata. File mode 0600 is enforced on
-  POSIX; this is not encryption or authentication.
-- Search ranks cosine similarity (token-count vectors by default; local model
-  vectors if configured). Linear scan is intentional for small agent memories.
-- Inspect and delete memories explicitly; exact normalized duplicates are
-  ignored. Conflicting lessons are not silently merged or updated.
+**Not integrated into Hermes yet.** The current Hermes file, transcript and tool
+paths are unaffected. See [roadmap](docs/ROADMAP.md), [threat model](SECURITY.md),
+[benchmark protocol](benchmarks/README.md), and
+[Hermes comparison agent description](benchmarks/HERMES_AGENT.md).
 
-## Quick start
+## Quick start (Linux, synthetic data only)
 
-Python 3.10+; use a local virtual environment.
+Python 3.10+ and uv:
 
-```bash
-uv venv
-uv pip install -e .
+```sh
+uv sync
+uv run python -m unittest discover -s tests -v
+uv run python benchmarks/core.py --records 100 --queries 50
 ```
 
-Install build dependencies beforehand if setup must also work offline.
-No model download or external service is needed to use the core.
+Run the daemon **as a dedicated trusted non-root identity**, not the agent
+identity. Choose trusted absolute paths outside synced directories. The owner
+identity needs a private vault directory (0700), and a socket directory owned by
+it with execute access for the task identity (0711). All ancestor paths must be
+trusted and traversable by the intended identities. For example, an administrator
+can provision separate directories under /var/lib/local-memory and
+/run/local-memory with appropriate ownership. Ensure the agent has no sudo,
+ptrace, access to the owner's terminal, code, package files, vault directory,
+or launch credentials. Use only a disposable environment for experiments.
 
-```python
-from local_memory import MemoryStore
-
-with MemoryStore("private/memory.db") as memory:
-    # Explicitly approve a concise, non-sensitive, reusable lesson.
-    saved = memory.remember(
-        "Use bounded retries with exponential backoff",
-        approved=True,
-    )
-    for hit in memory.search("bounded retries"):
-        print(hit.memory.text, hit.score)
-
-    # Review all stored content.
-    print(memory.list())
-
-    # Delete one approved entry if no longer useful.
-    memory.forget(saved.id)
+```sh
+uv run local-memory serve --db /var/lib/local-memory/private/vault.db --socket /run/local-memory/vault.sock
 ```
 
-Choose a database path outside synced directories and source repositories; keep
-its parent directory private and use encrypted storage. Use a separate database
-for each independent agent or user. A profile-scope database is not an OS
-security boundary.
+Enter a strong unique passphrase interactively. In another trusted owner terminal
+send JSON over stdin (examples are synthetic; use a trusted editor or secure
+input channel for real content, not shell history, env vars or command arguments):
 
-### Optional: local model extraction and semantic retrieval
-
-Install the extra once, outside your offline runtime if needed:
-
-```bash
-uv pip install -e '.[gguf]'
+```sh
+printf '%s\n' '{"action":"put","namespace":"demo","kind":"fact","content":"Use bounded retries"}' |
+  uv run local-memory call --socket /run/local-memory/vault.sock
+printf '%s\n' '{"action":"grant","uid":1001,"task":"demo-task","scopes":["demo"],"actions":["search","read","propose"],"ttl":300}' |
+  uv run local-memory call --socket /run/local-memory/vault.sock
 ```
 
-Obtain trusted chat and embedding GGUF files separately. The implementation uses
-only explicit existing model files, never a remote model ID or a model download
-function. An embedding model must return one pooled vector per input. The
-optional package and native binaries must themselves be trusted.
+Replace 1001 with the distinct restricted OS user's UID. The grant returns a
+bearer token; hand it to the task through a protected channel, never the model
+prompt or shell history. From that identity use the Python IPC client
+or CLI with JSON stdin: `{"action":"search","token":"...","query":"bounded retries"}`.
+A same-UID agent is an owner, **not an isolated deployment**. Revoking a lease,
+expiry, or service restart denies future requests; it cannot erase content already
+returned. Stop the service to lock the vault; Python cannot guarantee RAM wiping.
 
-```python
-from local_memory import MemoryStore
-from local_memory.models import GGUFEmbedder, GGUFExtractor
+### API
+Owner-only actions: `put(namespace,kind,content)`, `inspect(id)`,
+`list(after?)`, `review(id,decision=activate|revoke)`, `edit(id,content)`,
+`grant(uid,task,scopes,actions,ttl)`, `revoke_lease(target_token)`,
+`audit(after?)`. List/audit return at most 20 entries per page, sorted by opaque
+ID; pass the last ID as `after`. Audit is not a tamper-proof ledger.
+Agent actions require a capability: `search(query,limit?)`, `read(id)`,
+`propose(namespace,kind,content)`. Proposals are inactive until owner review.
+Facts are evidence, not policy. Owner-approved skill/document authority is
+explicit metadata, not protection against instructions embedded in model input.
 
-extractor = GGUFExtractor("/absolute/path/chat.gguf")
-embedder = GGUFEmbedder("/absolute/path/embedding.gguf")
+## Migration and attribution
+The old v0.2.0 API is intentionally incompatible. Its source is retained in
+Git commit e92accfdf008d68fe74db855f5c40de6c2eae592. No existing database,
+Hermes memory, skill or session is migrated or removed. Import/export and
+verification are future work. Do not copy real data into this prototype yet.
 
-with MemoryStore("private/semantic.db", embedder=embedder) as memory:
-    proposals = memory.propose(
-        "Our service became slow when each request initialized a model.",
-        "Initialize the model once and reuse it across requests.",
-        extractor=extractor,
-    )
-    # Present proposals to the human for review. No writes have occurred.
-    for lesson in proposals:
-        print(lesson)
-        if input("Store this lesson? [y/N] ").strip().lower() == "y":
-            memory.remember(lesson, approved=True)
-
-    hits = memory.search("reduce inference initialization overhead")
-```
-
-The example is a review workflow, not an instruction to feed unknown secrets to
-an LLM. A rejected input raises `PrivacyError`; no draft is persisted.
-The embedding model identity includes a SHA-256 digest of its model file and
-context setting. Changing the embedding model requires a new database; retrieval
-never silently compares incompatible vectors. On Apple Silicon, pass
-`n_gpu_layers=-1` if your llama.cpp build supports Metal. The model path is not
-stored in the database.
-
-## Privacy and trust
-
-This project implements **data minimization**, not guaranteed anonymization.
-Regex screening and a local model can both miss sensitive information.
-Only approve a lesson if you would be comfortable retaining it persistently.
-A boolean approval is a caller contract, not proof of human consent. A hostile
-caller can bypass it or modify files. Custom extractor/embedder implementations
-are trusted code and must not contact external APIs.
-
-Retrieved lessons can include misleading instructions. Treat them as untrusted
-reference data; never blindly execute them or send them to a remote LLM.
-The calling application may log raw conversations independently. Files are
-not encrypted by this library and deleting a lesson is not guaranteed secure
-erasure from backups, journals, snapshots, swap or SSD media. See SECURITY.md.
-
-## Migration from v0.1
-
-The adapter and its Hermes entry point are removed. v0.2 is a standalone Python
-library, not a Hermes memory provider. No migration of old Qdrant data, Hermes
-Markdown memories or sessions is attempted. They remain where they were.
-Uninstall the old plugin and update the calling application separately.
-
-## Development and evidence
-
-```bash
-PYTHONPATH=src python -m unittest discover -s tests -v
-```
-
-Tests cover explicit approval, privacy screening before and after extraction,
-non-persistence of synthetic turn canaries, duplicate handling, restart,
-retrieval, separation, permissions, deletion, embedding compatibility, and
-the core workflow with Python socket/DNS creation blocked. A five-query
-synthetic lexical retrieval smoke test is included; it is not a semantic
-benchmark or a leakage bound. GGUF API tests use a synthetic model double;
-real-model quality, performance and native-library network isolation remain
-unverified. See SECURITY.md before considering production use.
-
-## Attribution
-
-The design is inspired by the separation of searchable and sensitive values in
-[SP-Mem](https://github.com/Jensassss/SP-Mem), described in
-[What to Remember, What to Reveal](https://arxiv.org/abs/2608.16551).
-No SP-Mem source code or model artifacts are required or bundled.
+Research influences and comparison projects: [SP-Mem](https://github.com/Jensassss/SP-Mem),
+[Compartment](https://github.com/MaxFreedomPollard/Compartment),
+[ZMem](https://github.com/zerkerlabs/zmem), [Agent Vault Protocol](https://github.com/inflectiv/agent-vault-protocol),
+[Fides](https://github.com/microsoft/fides). See the roadmap for the specific
+hypotheses; no claim of invention or superiority from overlapping functionality.

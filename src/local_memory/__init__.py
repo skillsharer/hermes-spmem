@@ -1,5 +1,2 @@
-"""Independent memory engine; importing it performs no inference or I/O."""
-from .engine import Memory, MemoryStore, SearchHit
-from .privacy import PrivacyError
-
-__all__ = ["Memory", "MemoryStore", "SearchHit", "PrivacyError"]
+"""Local secure memory prototype. Importing performs no I/O."""
+__version__ = "0.3.0"

@@ -1,0 +1,186 @@
+"""Policy enforcement independent of model output; single-threaded transactions."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+import secrets
+import time
+
+from .vault import Vault
+
+KINDS = {"fact", "skill", "document", "secret", "evidence"}
+MAX_CONTENT = 64_000
+
+
+def string(value, maximum=128):
+    if not isinstance(value, str) or not value.strip() or len(value) > maximum:
+        raise ValueError("Invalid string")
+    return value
+
+
+def namespace(value):
+    value = string(value)
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}", value):
+        raise ValueError("Invalid namespace")
+    return value
+
+
+@dataclass(frozen=True)
+class Lease:
+    uid: int
+    task: str
+    scopes: frozenset[str]
+    actions: frozenset[str]
+    expires: float
+
+
+class Service:
+    def __init__(self, vault: Vault, owner_uid: int, *, clock=time.monotonic):
+        self.vault, self.owner_uid, self.clock = vault, owner_uid, clock
+        self.leases: dict[str, Lease] = {}
+
+    def _lease(self, uid, request, action):
+        token = string(request.get("token"))
+        lease = self.leases.get(token)
+        if not lease or lease.uid != uid or self.clock() >= lease.expires or action not in lease.actions:
+            raise PermissionError("Denied")
+        return lease
+
+    def _record(self, id_):
+        obj = self.vault.get(string(id_))
+        if not obj or obj.get("type") != "record":
+            raise PermissionError("Denied")
+        return obj
+
+    @staticmethod
+    def _visible(obj, lease):
+        return (obj["type"] == "record" and obj["namespace"] in lease.scopes
+                and obj["status"] == "active" and obj["kind"] not in {"secret", "evidence"})
+
+    @staticmethod
+    def _view(id_, obj):
+        return {"id": id_, **obj}
+
+    def _insert(self, request, *, owner, uid):
+        kind = string(request.get("kind"))
+        if kind not in KINDS:
+            raise ValueError("Invalid kind")
+        obj = {"type": "record", "namespace": namespace(request.get("namespace")),
+               "kind": kind, "content": string(request.get("content"), MAX_CONTENT),
+               "status": "active" if owner else "proposed",
+               "origin": "owner" if owner else "agent", "origin_uid": uid,
+               "authority": "instruction" if owner and kind in {"skill", "document"} else "evidence",
+               "version": 1, "created": time.time()}
+        return self._view(self.vault.insert(obj), obj)
+
+    def _dispatch(self, uid, req):
+        action = string(req.get("action"))
+        if action in {"grant", "revoke_lease", "put", "review", "edit", "inspect", "list", "audit"}:
+            if uid != self.owner_uid:
+                raise PermissionError("Denied")
+            if action == "grant":
+                target = req.get("uid")
+                ttl = req.get("ttl", 300)
+                scopes, actions = req.get("scopes"), req.get("actions")
+                if (type(target) is not int or target <= 0 or target == self.owner_uid
+                        or type(ttl) is not int or not 1 <= ttl <= 3600
+                        or not isinstance(scopes, list) or not 1 <= len(scopes) <= 64
+                        or not isinstance(actions, list) or not actions
+                        or any(a not in ("search", "read", "propose") for a in actions)):
+                    raise ValueError("Invalid lease")
+                # Remove expired capabilities; never persist bearer tokens.
+                self.leases = {k: v for k, v in self.leases.items() if v.expires > self.clock()}
+                if len(self.leases) >= 1024:
+                    raise ValueError("Lease limit")
+                token = secrets.token_urlsafe(32)
+                self.leases[token] = Lease(target, string(req.get("task")), frozenset(map(namespace, scopes)),
+                                           frozenset(actions), self.clock() + ttl)
+                return {"token": token, "ttl": ttl}
+            if action == "revoke_lease":
+                return {"revoked": self.leases.pop(string(req.get("target_token")), None) is not None}
+            if action == "put":
+                return self._insert(req, owner=True, uid=uid)
+            if action in {"list", "audit"}:
+                kind = "record" if action == "list" else "audit"
+                # Bounded page, owner only. Cursor is an opaque SQLite object id.
+                after = req.get("after", "")
+                if not isinstance(after, str):
+                    raise ValueError("Invalid cursor")
+                rows = []
+                for id_, obj in self.vault.objects():
+                    if id_ > after and obj["type"] == kind:
+                        rows.append(self._view(id_, obj))
+                return sorted(rows, key=lambda x: x["id"])[:20]
+            id_ = string(req.get("id"))
+            obj = self._record(id_)
+            if action == "inspect":
+                return self._view(id_, obj)
+            if action == "review":
+                decision = req.get("decision")
+                if decision == "activate" and obj["status"] == "proposed":
+                    obj["status"] = "active"
+                    # Origin is immutable. Explicit owner approval, not agent-supplied authority.
+                    obj["authority"] = "instruction" if obj["kind"] in {"skill", "document"} else "evidence"
+                    obj["reviewed_by"] = uid
+                elif decision == "revoke":
+                    obj["status"] = "revoked"
+                else:
+                    raise ValueError("Invalid state transition")
+            else:
+                # Preserve prior revision as revoked history, not agent-readable.
+                if obj["status"] != "active":
+                    raise ValueError("Only active records can be edited")
+                updated = {**obj, "content": string(req.get("content"), MAX_CONTENT),
+                           "version": obj["version"] + 1, "previous_id": id_, "edited_by": uid}
+                obj["status"] = "revoked"
+                self.vault.replace(id_, obj)
+                return self._view(self.vault.insert(updated), updated)
+            self.vault.replace(id_, obj)
+            return self._view(id_, obj)
+        if action not in {"search", "read", "propose"}:
+            raise PermissionError("Denied")
+        lease = self._lease(uid, req, action)
+        if action == "propose":
+            if namespace(req.get("namespace")) not in lease.scopes:
+                raise PermissionError("Denied")
+            return {"id": self._insert(req, owner=False, uid=uid)["id"]}
+        if action == "read":
+            id_ = string(req.get("id"))
+            obj = self._record(id_)
+            if not self._visible(obj, lease):
+                raise PermissionError("Denied")
+            return self._view(id_, obj)
+        query = string(req.get("query"), 2048)
+        limit = req.get("limit", 5)
+        if type(limit) is not int or not 1 <= limit <= 20:
+            raise ValueError("Invalid limit")
+        tokens = set(re.findall(r"\w+", query.casefold()))
+        hits = []
+        # All stored labels are encrypted. Decrypt inside service, authorize before scoring.
+        for id_, obj in self.vault.objects():
+            if self._visible(obj, lease):
+                score = len(tokens & set(re.findall(r"\w+", obj["content"].casefold())))
+                if score:
+                    hits.append((score, id_, obj))
+        return [self._view(id_, obj) for _, id_, obj in sorted(hits, key=lambda x: (-x[0], x[1]))[:limit]]
+
+    def execute(self, uid: int, request: dict):
+        if not isinstance(request, dict):
+            raise ValueError("Invalid request")
+        # No content, token, or query in audit. Results released only after commit.
+        action = request.get("action")
+        action = action if action in ("grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
+                                       "audit", "search", "read", "propose") else "unknown"
+        try:
+            with self.vault.db:
+                result = self._dispatch(uid, request)
+                ids = ([item["id"] for item in result] if isinstance(result, list) else
+                       [result["id"]] if isinstance(result, dict) and "id" in result else [])
+                self.vault.insert({"type": "audit", "action": action, "uid": uid,
+                                   "outcome": "allow", "ids": ids, "time": time.time()})
+            return result
+        except (PermissionError, ValueError):
+            with self.vault.db:
+                self.vault.insert({"type": "audit", "action": action, "uid": uid,
+                                   "outcome": "deny", "time": time.time()})
+            raise
