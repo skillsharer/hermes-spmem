@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.6.0
+# Threat model and limitations — v0.6.1
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -124,3 +124,9 @@ See docs/RESULT_DELIVERY.md.
 ## Offline owner editor
 
 The [editor](docs/OWNER_EDITOR.md) requires the existing vault passphrase and OS file access. It adds no RPC, administrator token or agent tool. Run it on a trusted graphical desktop inaccessible to the agent. Widgets and process memory hold plaintext while editing. Idle locking depends on event processing and cannot defend against a compromised owner account. An owner opening the vault can decrypt every record even though the UI limits displayed kinds. Keep native Hermes files, caches and backups in the threat model.
+
+## Live owner editor
+
+The existing service authorizes owner RPC by kernel identity. The editor checks that the socket peer UID or pipe owner SID matches its own account. The service rejects task principals for editor_info and editor_list. The latter returns only supported record metadata. The owner CLI still has broader access. The passphrase check gates the editor locally using the existing vault header through a read-only SQLite connection. **Any process running as the service owner can already use the owner API without that prompt.** Isolate the task OS account and desktop. Never forward the endpoint or run Hermes as owner.
+
+The service instance identifier detects restarts. It grants no access. Matching OS identities remain trusted. Selected records and edits travel as plaintext over local IPC. General-purpose owner actions remain available to owner processes. Review checks the displayed status again during the service transaction. An active lease can access newly approved or updated records in its granted namespace immediately. Locking this window leaves other clients and leases running.

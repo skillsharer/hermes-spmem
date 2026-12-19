@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.6.0 — experimental [offline owner editor](docs/OWNER_EDITOR.md). Packaged Desktop and isolation remain unverified.**
+**v0.6.1 — experimental [live and offline owner editor](docs/OWNER_EDITOR.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -24,11 +24,13 @@ Existing Hermes files are outside the vault. Use test data only.
 
 ## Edit encrypted memory
 
-Stop the vault service and run the following as its owner in a trusted graphical session with Python and Tk.
+With the service running, open a trusted graphical session as the vault owner. Use Python with Tk and supply the actual database and local endpoint.
 
 ```sh
-local-memory-owner --db "/absolute/path/to/private/demo.db"
+local-memory-owner --db "/absolute/path/to/private/demo.db" --socket "/absolute/path/to/vault.sock"
 ```
+
+On Windows replace the socket option with `--pipe demo` using the active pipe name. Omit the endpoint for exclusive offline use after stopping the service. **Locking the live editor leaves the service and its leases active.**
 
 The [owner guide](docs/OWNER_EDITOR.md) covers approval, Markdown edits and revision history. The window runs separately from [Hermes Desktop](docs/DESKTOP.md). Use synthetic data only.
 

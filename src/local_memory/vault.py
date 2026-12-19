@@ -61,14 +61,34 @@ class Vault:
                     raise ValueError("Unsupported vault; no automatic migration")
                 if not allow_backup and self.db.execute("SELECT 1 FROM sqlite_master WHERE name='backup_manifest'").fetchone():
                     raise ValueError("Restore verified backup before opening")
-                salt, wrapped = self.db.execute("SELECT salt, wrapped FROM header").fetchone()
-                if len(salt) != 16 or len(wrapped) != 60:
-                    raise ValueError("Invalid vault header")
-                key = AESGCM(self._derive(password, salt)).decrypt(wrapped[:12], wrapped[12:], b"local-memory:v1:dek")
+                key = self._unwrap(self.db, password)
             self.cipher = AESGCM(key)
         except Exception:
             self.db.close()
             raise
+
+    @classmethod
+    def _unwrap(cls, db, password):
+        salt, wrapped = db.execute("SELECT salt, wrapped FROM header").fetchone()
+        if len(salt) != 16 or len(wrapped) != 60:
+            raise ValueError("Invalid vault header")
+        return AESGCM(cls._derive(password, salt)).decrypt(
+            wrapped[:12], wrapped[12:], b"local-memory:v1:dek")
+
+    @classmethod
+    def verify_password(cls, path, password):
+        """Check the existing header locally without modifying the live database."""
+        if not isinstance(password, str) or len(password) < 16:
+            raise ValueError("Invalid password")
+        path = Path(path).absolute()
+        private_file(path)
+        private_directory(path.parent)
+        db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+        try:
+            db.execute("PRAGMA trusted_schema=OFF")
+            cls._unwrap(db, password)
+        finally:
+            db.close()
 
     @staticmethod
     def _derive(password: str, salt: bytes) -> bytes:

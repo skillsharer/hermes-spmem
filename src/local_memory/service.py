@@ -50,6 +50,7 @@ class Service:
         if not valid_principal(owner_uid):
             raise ValueError("Invalid owner principal")
         self.vault, self.owner_uid, self.clock = vault, owner_uid, clock
+        self.instance = secrets.token_urlsafe(32)
         self.leases: dict[str, Lease] = {}
         self.credential_transport = credential_transport
 
@@ -122,9 +123,13 @@ class Service:
 
     def _dispatch(self, uid, req):
         action = string(req.get("action"))
-        if action in {"grant", "revoke_lease", "put", "review", "edit", "inspect", "list", "audit", "register_credential_operation"}:
+        if "editor_instance" in req and (uid != self.owner_uid or req["editor_instance"] != self.instance):
+            raise PermissionError("Editor session changed")
+        if action in {"editor_info", "editor_list", "grant", "revoke_lease", "put", "review", "edit", "inspect", "list", "audit", "register_credential_operation"}:
             if uid != self.owner_uid:
                 raise PermissionError("Denied")
+            if action == "editor_info":
+                return {"instance": self.instance, "path": self.vault.db.execute("PRAGMA database_list").fetchone()[2]}
             if action == "register_credential_operation":
                 if set(req) != {"action", "namespace", "secret_id", "url"}:
                     raise ValueError("Invalid operation")
@@ -186,8 +191,8 @@ class Service:
                 return {"revoked": self.leases.pop(string(req.get("target_token")), None) is not None}
             if action == "put":
                 return self._insert(req, owner=True, uid=uid)
-            if action in {"list", "audit"}:
-                kind = "record" if action == "list" else "audit"
+            if action in {"list", "audit", "editor_list"}:
+                kind = "audit" if action == "audit" else "record"
                 # Bounded page, owner only. Cursor is an opaque SQLite object id.
                 after = req.get("after", "")
                 if not isinstance(after, str):
@@ -195,10 +200,21 @@ class Service:
                 rows = []
                 for id_, obj in self.vault.objects():
                     if id_ > after and obj["type"] == kind:
-                        rows.append(self._view(id_, obj))
+                        if action == "editor_list":
+                            if obj["kind"] not in {"fact", "skill", "document"}:
+                                continue
+                            rows.append({"id": id_, **{k: obj[k] for k in
+                                         ("namespace", "kind", "status", "version", "origin")}})
+                        else:
+                            rows.append(self._view(id_, obj))
                 return sorted(rows, key=lambda x: x["id"])[:20]
             id_ = string(req.get("id"))
             obj = self._record(id_)
+            if "editor_instance" in req:
+                if obj["kind"] not in {"fact", "skill", "document"}:
+                    raise PermissionError("Unsupported editor kind")
+                if action == "review" and req.get("expected_status") != obj["status"]:
+                    raise PermissionError("Record changed")
             if action == "inspect":
                 return self._view(id_, obj)
             if obj["kind"] == "result":
@@ -294,7 +310,7 @@ class Service:
             raise ValueError("Invalid request")
         # No content, token, or query in audit. Results released only after commit.
         action = request.get("action")
-        action = action if action in ("grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
+        action = action if action in ("editor_info", "editor_list", "grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
                                        "audit", "search", "read", "propose", "deliver", "lease_status", "release_lease", "register_credential_operation", "use_credential") else "unknown"
         token = request.get("token")
         lease = self.leases.get(token) if isinstance(token, str) else None

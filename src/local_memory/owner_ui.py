@@ -1,8 +1,9 @@
-"""Owner-only Markdown editor for an existing offline vault."""
+"""Owner-only Markdown editor for an existing local vault."""
 import argparse
+import os
 from pathlib import Path
 
-from .owner import KINDS, OwnerSession
+from .owner import KINDS, LiveOwnerSession, OwnerSession, owner_transport
 
 
 class Editor:
@@ -42,8 +43,10 @@ class Editor:
         self.opened = False
         self.session.lock()
         self.reset()
-        self.note.set("Stop the service before opening this vault. Use synthetic data only.")
-        ttk.Label(self.frame, text="Unlock offline vault", font=("TkDefaultFont", 18)).pack(pady=(90, 12))
+        self.note.set("Live mode. Locking this window leaves the service and task access running."
+                      if self.session.live else "Stop the service before opening this vault. Use synthetic data only.")
+        title = "Unlock live editor" if self.session.live else "Unlock offline vault"
+        ttk.Label(self.frame, text=title, font=("TkDefaultFont", 18)).pack(pady=(90, 12))
         self.password = ttk.Entry(self.frame, show="*", width=40, exportselection=False)
         self.password.pack(pady=8)
         self.password.bind("<Return>", lambda e: self.unlock())
@@ -55,7 +58,7 @@ class Editor:
             self.session.unlock(self.password.get())
         except Exception:
             self.password.delete(0, "end")
-            self.note.set("Could not unlock. Check the passphrase, owner permissions and service lock.")
+            self.note.set("Could not unlock. Check the passphrase, vault path, owner permissions and service mode.")
             return
         self.opened = True
         self.run(self.workspace)
@@ -76,8 +79,8 @@ class Editor:
         self.reset()
         top = ttk.Frame(self.frame)
         top.pack(fill="x")
-        ttk.Label(top, text="Owner workspace", font=("TkDefaultFont", 16)).pack(side="left")
-        ttk.Button(top, text="Lock now", command=self.lock).pack(side="right")
+        ttk.Label(top, text="Live editor" if self.session.live else "Owner workspace", font=("TkDefaultFont", 16)).pack(side="left")
+        ttk.Button(top, text="Lock editor" if self.session.live else "Lock now", command=self.lock).pack(side="right")
         ttk.Label(top, text="Locks after 5 minutes idle. Locking discards unsaved edits.  ").pack(side="right")
         body = ttk.Frame(self.frame)
         body.pack(fill="both", expand=True, pady=12)
@@ -85,6 +88,8 @@ class Editor:
         left.pack(side="left", fill="y", padx=(0, 14))
         listing = ttk.Frame(left)
         listing.pack(fill="both", expand=True)
+        if self.session.live:
+            ttk.Button(left, text="Refresh from service", command=lambda: self.run(self.reload)).pack(fill="x")
         self.rows = tk.Listbox(listing, width=39, exportselection=False)
         scroll = ttk.Scrollbar(listing, command=self.rows.yview)
         scroll.pack(side="right", fill="y")
@@ -121,6 +126,11 @@ class Editor:
         self.refresh()
         self.show(None)
 
+    def reload(self):
+        if self.clean():
+            self.refresh()
+            self.show(None)
+
     def refresh(self):
         self.items = self.session.records()
         self.rows.delete(0, "end")
@@ -149,7 +159,8 @@ class Editor:
         for label, enabled in zip(self.buttons, (writable, bool(r.get("previous_id")),
                 r.get("status") == "proposed", r.get("status") in ("proposed", "active"), writable)):
             self.buttons[label].configure(state="normal" if enabled else "disabled")
-        self.note.set("Approved documents and skills can become instructions. Review untrusted text carefully.")
+        self.note.set("Saving or approving makes content available immediately to matching active leases."
+                      if self.session.live else "Approved documents and skills can become instructions. Review untrusted text carefully.")
 
     def clean(self):
         if self.record and self.text.get("1.0", "end-1c") != self.record["content"]:
@@ -204,23 +215,27 @@ class Editor:
             return
         if self.pending != decision:
             self.pending = decision
-            self.note.set(f"Click again to {decision} this {self.record['kind']}. This changes agent access.")
+            self.note.set(f"Click again to {decision} this {self.record['kind']}. "
+                          "Approving a skill or document grants instruction authority.")
             return
-        result = self.session.review(self.record["id"], decision)
+        result = self.session.review(self.record["id"], decision, self.record["status"])
         self.refresh()
         self.show(result)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Edit an existing offline vault as its owner")
+    parser = argparse.ArgumentParser(description="Edit an existing local vault as its owner")
     parser.add_argument("--db", required=True, type=Path)
+    parser.add_argument("--pipe" if os.name == "nt" else "--socket", dest="endpoint",
+                        help="Connect to the running owner service. Omit for exclusive offline mode.")
     args = parser.parse_args()
+    session = (LiveOwnerSession(args.db, owner_transport(args.endpoint))
+               if args.endpoint is not None else OwnerSession(args.db))
     try:
         import tkinter as tk
         root = tk.Tk()
     except Exception:
         parser.error("A graphical desktop and Python with Tk are required")
-    session = OwnerSession(args.db)
     try:
         Editor(root, session)
         root.mainloop()

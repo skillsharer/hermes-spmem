@@ -1,4 +1,4 @@
-"""Offline owner session. No agent RPC or remote endpoints."""
+"""Owner sessions for offline and running local vaults."""
 from contextlib import ExitStack
 from pathlib import Path
 import time
@@ -13,6 +13,8 @@ IDLE_SECONDS = 300
 
 
 class OwnerSession:
+    live = False
+
     def __init__(self, path, clock=time.monotonic):
         self.path = Path(path).absolute()
         self.clock = clock
@@ -55,7 +57,7 @@ class OwnerSession:
         after = ""
         rows = []
         while True:
-            page = self._call("list", after=after)
+            page = self._call("editor_list", after=after)
             for record in page:
                 if record["kind"] in KINDS:
                     rows.append({k: record[k] for k in ("id", "namespace", "kind", "status", "version", "origin")})
@@ -78,8 +80,70 @@ class OwnerSession:
         self.inspect(record_id)
         return self._call("edit", id=record_id, content=content)
 
-    def review(self, record_id, decision):
+    def review(self, record_id, decision, expected_status=None):
         record = self.inspect(record_id)
+        if expected_status is not None and expected_status != record["status"]:
+            raise ValueError("Record changed")
         if record["status"] == "revoked":
             raise ValueError("Immutable history")
-        return self._call("review", id=record_id, decision=decision)
+        return self._call("review", id=record_id, decision=decision, expected_status=record["status"])
+
+
+def owner_transport(endpoint):
+    """Authenticate the server as the current owner before sending requests."""
+    import os
+    principal = current_principal()
+    if os.name == "nt":
+        from .windows_pipe import request, pipe_path
+        pipe_path(endpoint)
+        return lambda payload: request(endpoint, payload, owner_sid=principal)
+    from .ipc import request
+    if not Path(endpoint).is_absolute():
+        raise ValueError("Use an absolute socket path")
+    return lambda payload: request(endpoint, payload, expected_uid=principal)
+
+
+class LiveOwnerSession(OwnerSession):
+    """Owner OS identity grants access. The passphrase gates this UI only."""
+    live = True
+
+    def __init__(self, path, transport, clock=time.monotonic):
+        super().__init__(path, clock)
+        self.transport = transport
+        self.instance = None
+
+    def _request(self, **payload):
+        response = self.transport(payload)
+        if response.get("ok") is not True:
+            raise PermissionError("Service unavailable or request denied")
+        return response["result"]
+
+    def unlock(self, password):
+        self.lock()
+        if privileged():
+            raise PermissionError("Use the non-admin vault owner account")
+        info = self._request(action="editor_info")
+        if not info.get("instance") or not self.path.samefile(info["path"]):
+            raise PermissionError("Different vault")
+        Vault.verify_password(self.path, password)
+        self._request(action="editor_info", editor_instance=info["instance"])
+        self.instance = info["instance"]
+        self.deadline = self.clock() + IDLE_SECONDS
+
+    def lock(self):
+        self.instance = None
+        super().lock()
+
+    def active(self):
+        if self.instance and self.clock() >= self.deadline:
+            self.lock()
+        return self.instance is not None
+
+    def _call(self, action, **args):
+        if not self.active():
+            raise PermissionError("Locked")
+        try:
+            return self._request(action=action, editor_instance=self.instance, **args)
+        except Exception:
+            self.lock()
+            raise

@@ -35,6 +35,17 @@ except OSError:
 print(json.dumps({"direct":direct,"response":request(sys.argv[1], json.load(sys.stdin), expected_uid=62001)}))
 """
 
+EDITOR = """
+import sys
+from local_memory.owner import LiveOwnerSession, owner_transport
+session = LiveOwnerSession(sys.argv[1], owner_transport(sys.argv[2]))
+session.unlock(sys.stdin.readline().rstrip())
+assert len(session.records()) == 2
+assert session.inspect(sys.argv[3])["content"] == "allowed canary"
+print(session.save(sys.argv[3], "edited canary")["id"])
+session.lock()
+"""
+
 def main():
     if os.geteuid() != 0:
         raise SystemExit("Run in disposable CI as root")
@@ -78,7 +89,15 @@ def main():
             assert not call(OTHER,action="read",id=allowed,token=token)["ok"]
             assert not call(AGENT,action="list",uid=OWNER)["ok"]
             assert not call(OWNER,action="grant",uid=AGENT,task="concurrent",scopes=["beta"],actions=["read"],ttl=60)["ok"]
+            for action in ("editor_info", "editor_list"):
+                assert not call(AGENT,action=action,uid=OWNER)["ok"]
+            updated = subprocess.run([sys.executable, "-c", EDITOR, str(db), str(sock), str(allowed)],
+                                     user=OWNER, group=OWNER, extra_groups=[], input=PASSWORD+"\n",
+                                     text=True, capture_output=True, check=True, timeout=20).stdout.strip()
+            assert not call(AGENT,action="read",id=allowed,token=token)["ok"]
+            assert call(AGENT,action="read",id=updated,token=token)["result"]["content"] == "edited canary"
             assert call(OWNER,action="revoke_lease",target_token=token)["ok"]
+            assert not call(AGENT,action="read",id=updated,token=token)["ok"]
             assert not call(AGENT,action="read",id=allowed,token=token)["ok"]
             print("Real UID probe passed: direct file access, role spoofing, cross-scope, secret, token replay, concurrency and revocation")
         finally:

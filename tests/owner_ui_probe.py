@@ -3,7 +3,9 @@ from pathlib import Path
 import tempfile
 import tkinter as tk
 
-from local_memory.owner import OwnerSession
+from local_memory.owner import OwnerSession, LiveOwnerSession
+from local_memory.service import Service
+from local_memory.platform_security import current_principal
 from local_memory.owner_ui import Editor
 from local_memory.vault import Vault
 
@@ -33,6 +35,21 @@ def probe(root, path):
     assert not editor.text.winfo_exists() and not session.active()
     assert editor.password.get() == ""
     editor.close()
+    with Vault(path, password, existing=True) as vault:
+        owner = current_principal()
+        service = Service(vault, owner)
+        live = LiveOwnerSession(path, lambda req: {"ok": True, "result": service.execute(owner, req)})
+        editor = Editor(tk.Tk(), live)
+        editor.password.insert(0, password)
+        editor.unlock()
+        editor.root.update()
+        assert live.active()
+        service.execute(owner, dict(action="put", namespace="orchid", kind="fact", content="new"))
+        editor.reload()
+        assert len(editor.items) == 3
+        editor.close()
+        assert not live.active()
+        assert len(service.execute(owner, dict(action="editor_list"))) == 3
 
 
 if __name__ == "__main__":

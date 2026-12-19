@@ -80,7 +80,8 @@ def main():
                     assert not call(0, read(denied))["ok"]
                     assert not call(0, read(secret))["ok"]
                     assert not call(1, read(allowed))["ok"]
-                    assert not call(0, {"action":"list","principal":owner})["ok"]
+                    for action in ("list", "editor_info", "editor_list"):
+                        assert not call(0, {"action":action,"principal":owner})["ok"]
                     service.execute(owner, {"action":"revoke_lease","target_token":lease})
                     assert not call(0, read(allowed))["ok"]
         print("Windows real-token probe passed: NTFS ACL, scope, secret denial, SID replay, spoofing and revocation")
