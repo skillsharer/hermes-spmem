@@ -130,3 +130,9 @@ One Linux run with 20 exact project and item queries. Each synthetic project has
 A separate native profile matched the scoped provider on project separation in this fixture. A shared profile intentionally includes both projects. Presence in the memory text does not establish a policy violation or an answer leak. Scoped retrieval returned 29% fewer bytes than the separate profile but paid for decryption, ranking and audit on every query. Native reads reuse a frozen snapshot. Setup, startup and IPC are excluded. Bytes cannot predict billed tokens, cache savings or model accuracy. The literal identifiers make this an easy retrieval test.
 
 The local run used upstream MemoryStore loading, threat scanning and formatting at revision 59ddb5483fa01671593b8ecaf3583566c0d1aa0a. Because full dependencies were unavailable, a local test wrapper enabled the builtin_memory feature directly and supplied an empty module for an unused YAML import. The provider ran in process with simulated identities. The committed CI workflow installs the pinned Hermes package and runs without those substitutions. CI, live model and Desktop results remain unverified.
+
+## v0.7.1 locked environment
+
+Linux x86_64, CPython 3.12.16, cryptography 51.0.1, uv 0.13.15. One synthetic core run with 100 records and 50 queries returned 50/50 targets at rank one, denied 50/50 unauthorized attempts and found zero plaintext canaries in the vault. Median search time was 1.23 ms and p95 was 1.62 ms. This measures the in-process service on this host. It does not measure Desktop latency, model quality or OS isolation.
+
+The locked suite passed 93 tests with five skipped. Adding the pinned Hermes interface and stream emitter source yielded 94 passed and four skipped. This environment prohibits Unix sockets and lacks Windows APIs.

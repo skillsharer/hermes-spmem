@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.7.0 — standalone [Hermes Desktop status plugin](docs/STANDALONE_DESKTOP.md). Packaged Desktop and isolation remain unverified.**
+**v0.7.1 — standalone [Hermes Desktop status plugin](docs/STANDALONE_DESKTOP.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -87,7 +87,7 @@ verified; native isolated task launchers are still pending on those platforms.
 Python 3.10+ and uv:
 
 ```sh
-uv sync
+uv sync --locked
 uv run python -m unittest discover -s tests -v
 uv run python benchmarks/core.py --records 100 --queries 50
 ```
@@ -105,6 +105,16 @@ or launch credentials. Use only a disposable environment for experiments.
 ```sh
 uv run local-memory serve --db /var/lib/local-memory/private/vault.db --socket /run/local-memory/vault.sock
 ```
+
+For development, append `--verbose` to the serve command on Linux, macOS or Windows.
+The service prints error categories and internal line numbers to its own stderr.
+Client errors stay generic. Keep stderr private because event timing and failure
+types can still reveal activity. The default is quiet.
+
+If you see `[sqlite-programming]`, check that the thread serving requests also
+opens and closes the vault. Requests are serialized. When embedding, construct
+the vault and server inside the worker thread or run the CLI as a separate
+process. Sharing one connection across worker threads is unsupported.
 
 Enter a strong unique passphrase interactively. In another trusted owner terminal
 send JSON over stdin (examples are synthetic; use a trusted editor or secure

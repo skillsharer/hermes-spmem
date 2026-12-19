@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.7.0
+# Threat model and limitations — v0.7.1
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -138,3 +138,7 @@ LOCAL_MEMORY_DESKTOP_STATUS=1 opts the patched backend into sharing action names
 ## Standalone Desktop plugin
 
 The optional [SDK plugin](docs/STANDALONE_DESKTOP.md) registers a gateway RPC independently of the source patch. The same opt-in flag allows authorized gateway clients to see action names and time remaining for the serving profile. Turning off the renderer alone does not disable that RPC. Remote gateways can transmit this metadata off-device. The plugin cannot grant permissions, execute a credential operation, edit records or administer the vault. The underlying renderer and gateway remain trusted.
+
+## Service diagnostics
+
+The optional serve flag `--verbose` writes fixed categories and up to eight internal module names and line numbers to service stderr. The diagnostic formatter excludes exception text, source lines, frame locals, file paths and request bodies. The client's protocol is unchanged. Diagnostics may reveal request timing and broad error types. Use the flag only on a trusted console with test data and avoid forwarding stderr to remote log collectors. The owner CLI can still print sensitive results.

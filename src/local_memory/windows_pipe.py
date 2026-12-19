@@ -16,6 +16,7 @@ import win32pipe
 import win32security
 import winerror
 
+from .diagnostics import report
 from .windows_security import canonical_sid, current_sid, security_attributes, sid_string, closing_handle
 
 MAX_REQUEST = 512_000
@@ -119,7 +120,8 @@ def _client_sid(handle):
 
 
 class WindowsServer:
-    def __init__(self, name, service, *, allowed_sids=()):
+    def __init__(self, name, service, *, allowed_sids=(), verbose=False):
+        self.verbose = verbose
         owner = canonical_sid(current_sid())
         if service.owner_uid != owner:
             raise PermissionError("Service owner must match process SID")
@@ -171,14 +173,15 @@ class WindowsServer:
                     raise PermissionError("Denied")
                 result = self.service.execute(sid, payload)
                 response = {"ok": True, "result": result}
-            except Exception:
+            except Exception as exc:
+                report(self.verbose, exc)
                 response = {"ok": False, "error": "request denied or invalid"}
             _send(self.handle, response, MAX_RESPONSE, time.monotonic() + 5)
             # Do not disconnect until the client has consumed queued bytes:
             # client sends one-byte acknowledgement after reading response.
             _read_exact(self.handle, 1, time.monotonic() + 2)
-        except (OSError, EOFError, ValueError, pywintypes.error):
-            pass
+        except (OSError, EOFError, ValueError, pywintypes.error) as exc:
+            report(self.verbose, exc)
         finally:
             try:
                 win32pipe.DisconnectNamedPipe(self.handle)

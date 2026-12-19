@@ -11,6 +11,7 @@ import argparse
 import sys
 import warnings
 
+from .diagnostics import report
 from .service import Service
 from .peer import peer_uid, supported
 from .vault import Vault
@@ -31,10 +32,11 @@ class Handler(socketserver.StreamRequestHandler):
                 raise ValueError("Invalid request")
             result = self.server.service.execute(uid, json.loads(line))
             response = {"ok": True, "result": result}
-        except (ValueError, PermissionError, OSError):
+        except (ValueError, PermissionError, OSError) as exc:
+            report(self.server.verbose, exc)
             response = {"ok": False, "error": "request denied or invalid"}
-        except Exception:
-            # Never log input, exception details, or ciphertext keys.
+        except Exception as exc:
+            report(self.server.verbose, exc)
             response = {"ok": False, "error": "service failure"}
         try:
             self.wfile.write(json.dumps(response, ensure_ascii=False).encode() + b"\n")
@@ -43,7 +45,8 @@ class Handler(socketserver.StreamRequestHandler):
 
 
 class Server(getattr(socketserver, "UnixStreamServer", socketserver.BaseServer)):
-    def __init__(self, path: Path, service: Service, *, recover_stale=False):
+    def __init__(self, path: Path, service: Service, *, recover_stale=False, verbose=False):
+        self.verbose = verbose
         if not supported():
             raise RuntimeError("Authenticated POSIX peer credentials required")
         self.path = Path(path).absolute()
@@ -76,6 +79,10 @@ class Server(getattr(socketserver, "UnixStreamServer", socketserver.BaseServer))
         except Exception:
             self.server_close()
             raise
+
+    def handle_error(self, request, client_address):
+        # The socketserver default prints raw tracebacks, including exception text.
+        report(self.verbose, sys.exc_info()[1])
 
     def server_close(self):
         super().server_close()
@@ -117,6 +124,8 @@ def main():
     parser = argparse.ArgumentParser(description="Experimental local secure memory")
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve")
+    serve.add_argument("--verbose", action="store_true",
+                       help="Print redacted error categories and internal line numbers to service stderr")
     serve.add_argument("--db", type=Path, required=True)
     serve.add_argument("--socket", type=Path)
     serve.add_argument("--pipe")
@@ -186,9 +195,9 @@ def main():
                                       credential_transport=https_status if args.enable_credential_use else None)
                     if sys.platform == "win32":
                         from .windows_pipe import WindowsServer
-                        server = WindowsServer(args.pipe, service, allowed_sids=args.allow_sid)
+                        server = WindowsServer(args.pipe, service, allowed_sids=args.allow_sid, verbose=args.verbose)
                     else:
-                        server = Server(args.socket, service, recover_stale=args.recover_stale_socket)
+                        server = Server(args.socket, service, recover_stale=args.recover_stale_socket, verbose=args.verbose)
                     with server:
                         server.serve_forever()
                 elif args.command == "verify":
@@ -205,7 +214,8 @@ def main():
                     print(json.dumps({"ok": True, "id": id_, "status": "proposed"}))
     except KeyboardInterrupt:
         return 0
-    except Exception:
+    except Exception as exc:
+        report(args.command == "serve" and args.verbose, exc)
         print("Vault operation failed (no existing destination overwritten)", file=sys.stderr)
         return 1
     return 0
