@@ -1,5 +1,7 @@
 # Local secure agent memory
-**v0.5.3 — experimental Hermes quick start and optional credential checks. Isolation remains unverified.**
+**v0.5.4 — experimental Hermes memory comparison. Runtime isolation remains unverified.**
+
+See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It

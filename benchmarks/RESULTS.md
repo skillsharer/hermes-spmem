@@ -116,3 +116,17 @@ credential broker or resumable native transcript store implemented.
 ## v0.5.3 functional checks
 
 Linux unittest discovery ran 73 tests with the pinned Hermes interface. 69 passed and four were skipped (three Windows-only checks and one Unix socket check blocked by the execution environment). Credential transport tests used mocks. The installed offline demo tested synthetic retrieval and revocation in process. These checks do not establish end-to-end containment, performance or a utility advantage over stock Hermes.
+
+## v0.5.4 memory context
+
+One Linux run with 20 exact project and item queries. Each synthetic project has 20 facts. The shared native profile and encrypted vault hold both projects. The separate native profile holds only the intended project. The encrypted service permits only that project's namespace.
+
+| Memory path | Target present | Other project present | Median UTF-8 bytes | Median lookup µs |
+|---|---:|---:|---:|---:|
+| Native shared profile | 20/20 | 20/20 | 1851 | 0.13 |
+| Native project profile | 20/20 | 0/20 | 1129 | 0.13 |
+| Scoped provider | 20/20 | 0/20 | 800 | 580.92 |
+
+A separate native profile matched the scoped provider on project separation in this fixture. A shared profile intentionally includes both projects. Presence in the memory text does not establish a policy violation or an answer leak. Scoped retrieval returned 29% fewer bytes than the separate profile but paid for decryption, ranking and audit on every query. Native reads reuse a frozen snapshot. Setup, startup and IPC are excluded. Bytes cannot predict billed tokens, cache savings or model accuracy. The literal identifiers make this an easy retrieval test.
+
+The local run used upstream MemoryStore loading, threat scanning and formatting at revision 59ddb5483fa01671593b8ecaf3583566c0d1aa0a. Because full dependencies were unavailable, a local test wrapper enabled the builtin_memory feature directly and supplied an empty module for an unused YAML import. The provider ran in process with simulated identities. The committed CI workflow installs the pinned Hermes package and runs without those substitutions. CI, live model and Desktop results remain unverified.

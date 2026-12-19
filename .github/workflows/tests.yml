@@ -83,3 +83,21 @@ jobs:
       - run: local-memory-hermes demo
         env:
           PYTHONPATH: upstream-hermes
+      - name: Install pinned Hermes for native loader and memory comparison
+        run: python -m pip install ./upstream-hermes
+      - name: Verify native plugin discovery in a disposable profile
+        env:
+          PYTHONPATH: upstream-hermes
+        run: |
+          export HERMES_HOME="$(mktemp -d)"
+          python - <<'PY'
+          from plugins.memory import load_memory_provider
+          from local_memory.hermes_provider import SecureMemoryProvider
+          provider = load_memory_provider("secure_memory", register_skills=False)
+          if type(provider) is not SecureMemoryProvider:
+              raise RuntimeError("Hermes did not load secure_memory")
+          PY
+      - name: Compare native and scoped memory context
+        run: python benchmarks/hermes_context.py
+        env:
+          PYTHONPATH: upstream-hermes

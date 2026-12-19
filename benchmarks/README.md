@@ -64,3 +64,9 @@ hardened baseline, retrieval p95 under 100 ms at 1k records excluding model
 latency. Evaluate the targets when end-to-end implementation exists. If gains
 do not justify RAM, latency, operational cost and code complexity, revise or
 contribute to an existing solution instead.
+
+## Hermes memory context comparison
+
+Install this project and Hermes revision `59ddb5483fa01671593b8ecaf3583566c0d1aa0a` into one disposable Python 3.12 environment. Run `python benchmarks/hermes_context.py` from the repository root in a fresh process. The script redirects HERMES_HOME before importing Hermes and refuses unexpected memory paths. It requires no model or external memory API.
+
+The three conditions exercise native MemoryStore snapshots and secure provider prefetch. The script exits unsuccessfully if the intended fact disappears or the other project's visibility changes. Timing is informational. See [measurements and limitations](RESULTS.md#v054-memory-context).
