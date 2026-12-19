@@ -96,7 +96,7 @@ def _owner_request(socket_path, owner, payload):
             os.setgroups([])
             os.setgid(owner.pw_gid)
             os.setuid(owner.pw_uid)
-            response = request(socket_path, payload)
+            response = request(socket_path, payload, expected_uid=owner.pw_uid)
             with os.fdopen(write_fd, "wb") as stream:
                 stream.write(json.dumps(response).encode())
             os._exit(0)

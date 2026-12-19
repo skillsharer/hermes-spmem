@@ -51,3 +51,15 @@ reads, zero plaintext canaries, p50 9.04 ms, p95 12.87 ms, vault 704512 bytes,
 peak RSS 151028 KiB. Recovery (1,000 records): backup 606.42 ms, restore 311.99 ms,
 rotation 355.62 ms; 1,000 verified recovered records, no plaintext canaries in
 three vault files. Single-run numbers, no Windows or Hermes comparison claimed.
+
+## v0.4.3 development measurements
+Linux environment, Python 3.12.16; 28 local tests passed, 4 skipped (three Windows
+tests and Unix socket creation EPERM). Optional container command construction,
+configuration rejection and cleanup tested with mocks. Docker CLI and active
+systemd manager unavailable; no actual isolated task execution or resource
+overhead measured. Real container probe and macOS distinct UID probe added to CI.
+Core (1,000 records, 100 queries): 100/100 literal recall, 0/100 unauthorized
+reads, zero plaintext canaries, p50 10.14 ms, p95 19.46 ms, peak RSS 151028 KiB,
+vault 700416 bytes. Single observation, not an isolation overhead benchmark
+or conclusion about regression. Measure host/guest/daemon/service/task/model
+RAM and CPU separately on each target before comparative claims.

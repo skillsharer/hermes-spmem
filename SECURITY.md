@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.4.2
+# Threat model and limitations — v0.4.3
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -53,6 +53,17 @@ data until deployment, recovery and external review milestones are complete.
   caller JSON. Windows verification is pending in CI; dedicated non-admin
   identities, protected parent paths and trusted installation are required.
   See [Windows deployment](docs/WINDOWS.md).
+
+- Optional local Linux container backend (including local guest engines on
+  macOS/Windows) separates vault and task containers, exposes only a readonly
+  IPC volume, isolates external networking, drops task privileges, bounds
+  lifetime with a PID 1 watchdog, and revokes capabilities. Docker daemon,
+  image and host are trusted; no daemon socket or host bind mounts for agents.
+  Native macOS/Windows confinement remains unimplemented; actual Docker
+  enforcement unverified locally. See [container deployment](docs/CONTAINERS.md).
+- POSIX clients may pin the expected owner UID from trusted configuration;
+  the container and systemd launcher owner paths require it. Legacy CLI clients
+  without --owner-uid depend on trusted socket path provisioning.
 
 ## Explicit non-goals / remaining work
 A compromised running host/root can access RAM, change code or intercept owner

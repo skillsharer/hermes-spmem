@@ -1,4 +1,4 @@
-"""Privileged integration check: run only in a disposable Linux CI/VM.
+"""Privileged integration check: run only in a disposable POSIX CI/VM.
 
 Uses three real kernel UIDs, not claims in JSON. No user/account creation.
 """
@@ -32,13 +32,13 @@ try:
     direct = True
 except OSError:
     direct = False
-print(json.dumps({"direct":direct,"response":request(sys.argv[1], json.load(sys.stdin))}))
+print(json.dumps({"direct":direct,"response":request(sys.argv[1], json.load(sys.stdin), expected_uid=62001)}))
 """
 
 def main():
     if os.geteuid() != 0:
         raise SystemExit("Run in disposable CI as root")
-    with tempfile.TemporaryDirectory() as temp:
+    with tempfile.TemporaryDirectory(dir="/tmp") as temp:
         root = Path(temp)
         root.chmod(0o711)
         private, runtime = root / "private", root / "runtime"

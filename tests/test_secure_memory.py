@@ -171,11 +171,22 @@ class SecurityTests(unittest.TestCase):
         with server:
             # SQLite stays in the owning thread; client runs in a worker.
             result = []
-            worker = threading.Thread(target=lambda: result.append(request(path, {"action":"list", "uid":9999})))
+            worker = threading.Thread(target=lambda: result.append(request(path, {"action":"list", "uid":9999}, expected_uid=OWNER)))
             worker.start()
             server.handle_request()
             worker.join()
             self.assertEqual(result[0]["ok"], os.getuid() == OWNER)
+            failures = []
+            def spoofed_server():
+                try:
+                    request(path, {"action":"list"}, expected_uid=OWNER+1)
+                except PermissionError:
+                    failures.append(True)
+            worker = threading.Thread(target=spoofed_server)
+            worker.start()
+            server.handle_request()
+            worker.join(10)
+            self.assertEqual(failures,[True])
         self.assertFalse(path.exists())
 
 

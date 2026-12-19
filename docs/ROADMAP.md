@@ -16,6 +16,9 @@ repository name until the maintainer renames it.
 | 1.0 | Stable APIs, documented deployment, upgrade/recovery, supported platforms, threat model checked against real setup | Community review, release checklist, no unresolved high-severity issues within declared threat model |
 
 ## v0.4 status
+v0.4.3 adds the optional isolated local container backend and integration probes.
+Actual engine and native macOS/Windows isolation gates remain open. No fallback
+to unrestricted tasks. See [container deployment](CONTAINERS.md).
 v0.4.2 implements native Windows NTFS and pipe service; real Windows CI and
 platform isolation gates remain open. See [Windows setup](WINDOWS.md).
 Offline maintenance, one lease per UID, systemd launcher and probe scripts are

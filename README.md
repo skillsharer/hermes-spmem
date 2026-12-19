@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.4.2 — research prototype, deployment milestone (not production-ready; isolation gate open).**
+**v0.4.3 — research prototype, deployment milestone (not production-ready; isolation gate open).**
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It
@@ -40,6 +40,9 @@ paths are unaffected. See [roadmap](docs/ROADMAP.md), [threat model](SECURITY.md
 [Hermes comparison agent description](benchmarks/HERMES_AGENT.md).
 
 ## Platform support
+An optional [local container isolated task backend](docs/CONTAINERS.md) runs separate
+service and task Linux containers on supported local Linux engines. It is not
+a mandatory dependency or native macOS/Windows sandbox.
 Linux task launcher, experimental native macOS service and experimental native
 Windows service (NTFS + authenticated named pipes). See [cross-platform design](docs/PLATFORMS.md)
 and [Windows setup](docs/WINDOWS.md). Windows and macOS kernel tests are not yet

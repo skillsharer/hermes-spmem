@@ -17,7 +17,7 @@ sandbox is equivalent until tested under the same scenarios.
 | Vault ACL / lock | POSIX owner-only, flock | POSIX owner-only, flock | Protected NTFS DACL, reparse-point checks, exclusive OS lock (implemented) |
 | Trusted service | Dedicated non-root service UID | Dedicated non-admin service UID, launchd provisioning | Dedicated service account, Service Control Manager |
 | Task isolation | systemd rootfs/namespace/cgroup | Evaluate native isolated account plus supported sandbox/network enforcement; do not rely on deprecated sandbox-exec | Evaluate restricted token/AppContainer, job object, filesystem and network capability restrictions |
-| Optional local isolation backend | Local VM | Apple Virtualization.framework or local Linux VM | Hyper-V/local Linux VM where supported |
+| Optional local isolation backend | Local Linux Docker engine | Local Linux Docker engine (local guest) | Local Linux Docker engine (local guest) |
 | Tested status | Core tests pass; real UID and systemd gate open | IPC implementation and CI added; real macOS results pending | Native service implementation + CI, Windows results pending |
 
 Windows identity must be canonical, kernel-derived SID, not a Linux numeric UID,
@@ -43,9 +43,11 @@ fall back to unrestricted execution.
   authenticated named pipe service and SID-bound leases implemented; Windows CI
   uses two real standard-user logon tokens. Results remain unverified; separate
   isolated process tests belong to v0.4.3. Keep all existing POSIX checks.
-- v0.4.3: validate native/optional isolated runtime backends on each OS and
-  publish platform-specific threat models, resource requirements and measurements.
-  Native local service and isolated task mode are separate support levels.
+- v0.4.3: optional isolated container backend and real Linux container probe,
+  stronger POSIX server authentication and macOS multi-UID CI. Native macOS/Windows
+  isolated launchers and actual host validation are still open release gates.
+  See [container deployment](CONTAINERS.md). Native service and isolated mode
+  are separate support levels.
 - v0.5+: same Hermes provider protocol on all supported platforms; platform
   adapters belong below the memory service, not in Hermes agent logic.
 

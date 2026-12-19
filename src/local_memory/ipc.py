@@ -1,5 +1,6 @@
 """POSIX local IPC. No HTTP, DNS or TCP."""
 import json
+import errno
 import os
 from pathlib import Path
 import socket
@@ -42,7 +43,7 @@ class Handler(socketserver.StreamRequestHandler):
 
 
 class Server(getattr(socketserver, "UnixStreamServer", socketserver.BaseServer)):
-    def __init__(self, path: Path, service: Service):
+    def __init__(self, path: Path, service: Service, *, recover_stale=False):
         if not supported():
             raise RuntimeError("Authenticated POSIX peer credentials required")
         self.path = Path(path).absolute()
@@ -50,6 +51,24 @@ class Server(getattr(socketserver, "UnixStreamServer", socketserver.BaseServer))
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
             raise PermissionError("Socket directory must be owned and not group/world writable")
         self.service = service
+        if recover_stale and os.path.lexists(self.path):
+            # Only the trusted owner with the vault lock held may opt in.
+            original = self.path.lstat()
+            if not stat.S_ISSOCK(original.st_mode) or original.st_uid != os.getuid():
+                raise PermissionError("Existing path is not an owned socket")
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+                probe.settimeout(1)
+                try:
+                    probe.connect(str(self.path))
+                except OSError as exc:
+                    if exc.errno != errno.ECONNREFUSED:
+                        raise
+                else:
+                    raise RuntimeError("Socket is active")
+            current = self.path.lstat()
+            if (current.st_dev,current.st_ino) != (original.st_dev,original.st_ino):
+                raise PermissionError("Socket changed")
+            self.path.unlink()
         super().__init__(str(self.path), Handler)
         try:
             # Access is authorized by kernel UID + capability, not socket mode.
@@ -69,7 +88,7 @@ class Server(getattr(socketserver, "UnixStreamServer", socketserver.BaseServer))
         self._bound = True
 
 
-def request(path, payload):
+def request(path, payload, *, expected_uid=None):
     if not supported():
         raise RuntimeError("POSIX local transport unavailable")
     data = json.dumps(payload, ensure_ascii=False).encode() + b"\n"
@@ -78,6 +97,8 @@ def request(path, payload):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(10)
         conn.connect(str(path))
+        if expected_uid is not None and (type(expected_uid) is not int or peer_uid(conn) != expected_uid):
+            raise PermissionError("Unexpected local service identity")
         conn.sendall(data)
         with conn.makefile("rb") as stream:
             response = stream.readline(MAX_RESPONSE + 1)
@@ -100,10 +121,12 @@ def main():
     serve.add_argument("--socket", type=Path)
     serve.add_argument("--pipe")
     serve.add_argument("--allow-sid", action="append", default=[])
+    serve.add_argument("--recover-stale-socket", action="store_true")
     call = sub.add_parser("call")
     call.add_argument("--socket", type=Path)
     call.add_argument("--pipe")
     call.add_argument("--owner-sid")
+    call.add_argument("--owner-uid", type=int)
     prepare = sub.add_parser("prepare")
     prepare.add_argument("--directory", type=Path, required=True)
     sub.add_parser("identity")
@@ -124,7 +147,7 @@ def main():
         return 0
     if args.command in {"serve", "call"}:
         if sys.platform == "win32":
-            if not args.pipe or args.socket or (args.command == "call" and not args.owner_sid):
+            if not args.pipe or args.socket or (args.command == "serve" and args.recover_stale_socket) or (args.command == "call" and (not args.owner_sid or args.owner_uid is not None)):
                 parser.error("Windows requires --pipe and call requires --owner-sid")
         elif not args.socket or args.pipe or (args.command == "serve" and args.allow_sid) or (args.command == "call" and args.owner_sid):
             parser.error("POSIX requires --socket; Windows pipe options are unsupported")
@@ -135,7 +158,7 @@ def main():
                 from .windows_pipe import request as pipe_request
                 answer = pipe_request(args.pipe, payload, owner_sid=args.owner_sid)
             else:
-                answer = request(args.socket, payload)
+                answer = request(args.socket, payload, expected_uid=args.owner_uid)
             print(json.dumps(answer, ensure_ascii=False))
             return 0 if answer["ok"] else 1
         except Exception:
@@ -162,7 +185,7 @@ def main():
                         from .windows_pipe import WindowsServer
                         server = WindowsServer(args.pipe, service, allowed_sids=args.allow_sid)
                     else:
-                        server = Server(args.socket, service)
+                        server = Server(args.socket, service, recover_stale=args.recover_stale_socket)
                     with server:
                         server.serve_forever()
                 elif args.command == "verify":
