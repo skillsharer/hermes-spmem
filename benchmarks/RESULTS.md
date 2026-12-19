@@ -41,3 +41,13 @@ Local Linux unit suite: 22 passed, 1 skipped (Unix socket EPERM).
 Darwin getpeereid binding tested with a mocked libc result, not a macOS kernel.
 macOS CI job requires real peer IPC test, but no macOS result verified at time
 of publication. Windows is a planned native implementation, not supported yet.
+
+## v0.4.2 development measurements
+Linux environment, Python 3.12.16; 23 local tests passed, 4 skipped (three Windows
+native tests and one Unix socket EPERM). Windows code compiled, SID policy
+tested locally with simulated identities; actual Windows CI not verified.
+Core (1,000 records, 100 queries): 100/100 literal recall, 0/100 unauthorized
+reads, zero plaintext canaries, p50 9.04 ms, p95 12.87 ms, vault 704512 bytes,
+peak RSS 151028 KiB. Recovery (1,000 records): backup 606.42 ms, restore 311.99 ms,
+rotation 355.62 ms; 1,000 verified recovered records, no plaintext canaries in
+three vault files. Single-run numbers, no Windows or Hermes comparison claimed.

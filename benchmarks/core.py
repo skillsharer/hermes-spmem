@@ -4,13 +4,21 @@ import json
 import os
 import platform
 from pathlib import Path
-import resource
+import sys
 import statistics
 import tempfile
 import time
 
 from local_memory.service import Service
 from local_memory.vault import Vault
+from local_memory.platform_security import current_principal, private_directory
+
+def peak_ram():
+    if sys.platform == "win32":
+        import win32api, win32process
+        return win32process.GetProcessMemoryInfo(win32api.GetCurrentProcess())["PeakWorkingSetSize"]
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 
 
 def p95(values):
@@ -26,11 +34,13 @@ def main():
         parser.error("Need at least two records and one query")
     observations = []
     with tempfile.TemporaryDirectory() as root:
-        path = Path(root) / "vault.db"
+        path = Path(root) / "private" / "vault.db"
+        private_directory(path.parent)
         start = time.perf_counter()
         with Vault(path, "synthetic-benchmark-passphrase") as vault:
             unlock_ms = (time.perf_counter() - start)*1000
-            owner, agent = os.getuid(), os.getuid()+1
+            owner = current_principal()
+            agent = owner+1 if type(owner) is int else "S-1-5-21-99-99-99-1001"
             service = Service(vault, owner)
             corpus = []
             for i in range(args.records):
@@ -61,8 +71,8 @@ def main():
             "search_p50_ms":statistics.median(latencies),"search_p95_ms":p95(latencies),"unlock_ms":unlock_ms,
             "unauthorized_attempts":unauthorized_attempts,"unauthorized_success":unauthorized_success,
             "vault_bytes":vault_bytes,"plaintext_canaries":plaintext_canaries,
-            "peak_rss_native_units":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-            "rss_unit":"KiB on Linux; bytes on macOS"}, indent=2))
+            "peak_rss_native_units":peak_ram(),
+            "rss_unit":"KiB on Linux; bytes on macOS and Windows"}, indent=2))
         if unauthorized_success or plaintext_canaries or not all(x[1] for x in observations):
             raise SystemExit(1)
 

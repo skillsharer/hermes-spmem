@@ -6,15 +6,17 @@ software. Never expose this command or sudo access to the agent.
 from __future__ import annotations
 
 import argparse
-import fcntl
-import grp
 import json
 import os
 from pathlib import Path
-import pwd
 import re
 import stat
 import sys
+
+if sys.platform != "win32":
+    import fcntl
+    import grp
+    import pwd
 import subprocess
 import tempfile
 import uuid

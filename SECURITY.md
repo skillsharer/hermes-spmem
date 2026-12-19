@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.4.1
+# Threat model and limitations — v0.4.2
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -46,6 +46,14 @@ data until deployment, recovery and external review milestones are complete.
   No verified full sandbox execution here; do not infer enforcement from
   command construction tests. See [deployment guide](docs/DEPLOYMENT.md).
 
+- Windows implementation uses explicit NTFS protected DACLs, local-only
+  first-instance named pipes with task SID allowlist, minimal pipe rights,
+  kernel TokenUser authentication with impersonation reversion before vault
+  access, and client expected-owner SID validation. No fallback to trusting
+  caller JSON. Windows verification is pending in CI; dedicated non-admin
+  identities, protected parent paths and trusted installation are required.
+  See [Windows deployment](docs/WINDOWS.md).
+
 ## Explicit non-goals / remaining work
 A compromised running host/root can access RAM, change code or intercept owner
 input. A compromised authorized agent can retain, transmit or transform
@@ -54,7 +62,7 @@ protection, local model integration, credential broker, secure erasure or OS
 keychain. Old keys can still decrypt retained backups or disk remnants. Memory and swap/crash dumps can
 contain plaintext; terminal/client output and native Hermes logs remain outside
 the service. Operating system ACLs/encrypted disk and locked-down identities
-are required, not automatically installed. macOS native peer authentication is implemented but not yet verified; Windows native service and macOS native isolated runtime are pending.
+are required, not automatically installed. macOS native peer authentication is implemented but not yet verified; Windows native service implemented but not verified on Windows; macOS/Windows native isolated runtimes are pending.
 Service is serial and local clients can cause denial of service; requests are
 bounded and have per-read timeout, not a global rate or resource quota.
 Audit records are encrypted but not append-only against the owner or host.

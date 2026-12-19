@@ -13,19 +13,19 @@ sandbox is equivalent until tested under the same scenarios.
 
 | Boundary | Linux | macOS | Windows |
 |---|---|---|---|
-| Local IPC identity | AF_UNIX SO_PEERCRED | AF_UNIX libc getpeereid (introduced v0.4.1) | Local-only named pipes, explicit DACL, verified client token SID |
-| Vault ACL / lock | POSIX owner-only, flock | POSIX owner-only, flock | Protected NTFS DACL, reparse-point checks, exclusive OS lock |
+| Local IPC identity | AF_UNIX SO_PEERCRED | AF_UNIX libc getpeereid (introduced v0.4.1) | Local-only named pipes, explicit DACL, client TokenUser SID (implemented, testing pending) |
+| Vault ACL / lock | POSIX owner-only, flock | POSIX owner-only, flock | Protected NTFS DACL, reparse-point checks, exclusive OS lock (implemented) |
 | Trusted service | Dedicated non-root service UID | Dedicated non-admin service UID, launchd provisioning | Dedicated service account, Service Control Manager |
 | Task isolation | systemd rootfs/namespace/cgroup | Evaluate native isolated account plus supported sandbox/network enforcement; do not rely on deprecated sandbox-exec | Evaluate restricted token/AppContainer, job object, filesystem and network capability restrictions |
 | Optional local isolation backend | Local VM | Apple Virtualization.framework or local Linux VM | Hyper-V/local Linux VM where supported |
-| Tested status | Core tests pass; real UID and systemd gate open | IPC implementation and CI added; real macOS results pending | Design only; not yet executable |
+| Tested status | Core tests pass; real UID and systemd gate open | IPC implementation and CI added; real macOS results pending | Native service implementation + CI, Windows results pending |
 
 Windows identity must be canonical, kernel-derived SID, not a Linux numeric UID,
-username or agent-provided JSON field. Before implementing Windows service,
-generalize policy principal types without changing vault format, use Windows
-native DACL/locking and local pipe endpoints (reject remote clients), acquire
-peer token identity through documented API and immediately revert impersonation
-before privileged vault access. Test privilege failure and impersonation cleanup.
+username or agent-provided JSON field. v0.4.2 generalizes policy principals without changing vault format, uses Windows
+native DACL/locking and local pipe endpoints (reject remote clients), acquires
+peer token identity through documented API and reverts impersonation before
+vault access. Tests and Windows CI are added, actual host verification pending.
+See [Windows setup](WINDOWS.md).
 Do not use a generic Windows named pipe with default security descriptor.
 
 macOS getpeereid verifies the effective UID on a connected local socket.
@@ -40,8 +40,9 @@ fall back to unrestricted execution.
 - v0.4.1: native macOS POSIX peer authentication and mandatory macOS core/IPC
   CI. No native macOS task launcher, no verified measurements yet.
 - v0.4.2: native Windows encrypted storage, NTFS permissions/locks,
-  authenticated named pipe service and SID-bound leases; Windows CI with
-  two real restricted identities. Keep all existing POSIX checks.
+  authenticated named pipe service and SID-bound leases implemented; Windows CI
+  uses two real standard-user logon tokens. Results remain unverified; separate
+  isolated process tests belong to v0.4.3. Keep all existing POSIX checks.
 - v0.4.3: validate native/optional isolated runtime backends on each OS and
   publish platform-specific threat models, resource requirements and measurements.
   Native local service and isolated task mode are separate support levels.

@@ -2,17 +2,16 @@
 from __future__ import annotations
 
 from contextlib import closing, contextmanager
-import fcntl
 import hashlib
 import os
 from pathlib import Path
 import sqlite3
-import stat
-import tempfile
+import uuid
 import time
 
 from .service import KINDS, MAX_CONTENT, namespace, string
-from .vault import Vault, private_directory
+from .vault import Vault
+from .platform_security import private_directory, private_file, exclusive_file_lock, sync_directory, current_principal, create_private_file
 
 MANIFEST_ID = "backup-manifest-v1"
 
@@ -23,16 +22,8 @@ def vault_lock(path: Path):
     path = Path(path).absolute()
     private_directory(path.parent)
     lock = path.with_name(path.name + ".lock")
-    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    try:
-        info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-            raise PermissionError("Invalid lock ownership or mode")
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with exclusive_file_lock(lock):
         yield
-    finally:
-        os.close(fd)
-
 
 @contextmanager
 def staged_file(destination: Path):
@@ -41,19 +32,15 @@ def staged_file(destination: Path):
     private_directory(destination.parent)
     if os.path.lexists(destination):
         raise FileExistsError("Destination exists")
-    fd, name = tempfile.mkstemp(prefix=".memory-stage-", dir=destination.parent)
-    os.close(fd)
-    stage = Path(name)
+    stage = destination.parent / (".memory-stage-" + uuid.uuid4().hex)
+    create_private_file(stage)
     try:
         yield stage
-        with stage.open("rb") as stream:
+        private_file(stage)
+        with stage.open("r+b") as stream:
             os.fsync(stream.fileno())
         os.link(stage, destination)  # Atomic no-overwrite publication.
-        directory = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        sync_directory(destination.parent)
     finally:
         stage.unlink(missing_ok=True)
         for suffix in ("-journal", "-wal", "-shm"):
@@ -94,8 +81,7 @@ def restore(source: Path, destination: Path, password: str) -> dict:
     # Copy the backup before opening it; original is never modified.
     source = Path(source).absolute()
     private_directory(source.parent)
-    if source.is_symlink() or not source.is_file() or source.stat().st_uid != os.getuid() or source.stat().st_mode & 0o077:
-        raise PermissionError("Backup must be an owner-only regular file")
+    private_file(source)
     with vault_lock(destination), staged_file(destination) as stage:
         # Snapshot is closed/immutable; no live vault or journal is accepted as backup.
         for suffix in ("-journal", "-wal", "-shm"):
@@ -124,13 +110,13 @@ def import_document(vault: Vault, path: Path, scope: str, kind: str) -> str:
         raise ValueError("Document too large")
     content = string(raw.decode("utf-8"), MAX_CONTENT)
     entry = {"type": "record", "namespace": scope, "kind": kind, "content": content,
-             "status": "proposed", "origin": "import", "origin_uid": os.getuid(),
+             "status": "proposed", "origin": "import", "origin_uid": current_principal(),
              "source_sha256": hashlib.sha256(raw).hexdigest(),
              "authority": "evidence", "version": 1, "created": time.time()}
     with vault.db:
         id_ = vault.insert(entry)
         if vault.get(id_) != entry:
             raise ValueError("Import verification failed")
-        vault.insert({"type": "audit", "action": "import", "uid": os.getuid(),
+        vault.insert({"type": "audit", "action": "import", "uid": current_principal(),
                       "outcome": "allow", "ids": [id_], "time": time.time()})
     return id_

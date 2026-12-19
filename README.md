@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.4.1 — research prototype, deployment milestone (not production-ready; isolation gate open).**
+**v0.4.2 — research prototype, deployment milestone (not production-ready; isolation gate open).**
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It
@@ -12,7 +12,7 @@ or call memory/embedding APIs. The repository name is retained for now.
   authenticated encrypted records, not filtered or silently discarded.
 - SQLite contains ciphertext with opaque random object IDs; a random AES-256-GCM
   vault key is wrapped under a scrypt-derived passphrase key.
-- A POSIX Unix socket service uses kernel peer identity (Linux and experimental macOS) and expiring,
+- A local service uses kernel peer identity (POSIX Unix sockets and Windows named pipes) and expiring,
   owner-issued, exact-namespace capabilities. An agent cannot grant itself access,
   enumerate the vault, or activate its own proposed memory.
 - Secrets and raw evidence are never returned by agent read/search. The owner
@@ -40,9 +40,10 @@ paths are unaffected. See [roadmap](docs/ROADMAP.md), [threat model](SECURITY.md
 [Hermes comparison agent description](benchmarks/HERMES_AGENT.md).
 
 ## Platform support
-Linux task launcher and experimental native macOS memory service; Windows is
-a required next implementation target. See [cross-platform design](docs/PLATFORMS.md).
-No verified native macOS sandbox or Windows service yet.
+Linux task launcher, experimental native macOS service and experimental native
+Windows service (NTFS + authenticated named pipes). See [cross-platform design](docs/PLATFORMS.md)
+and [Windows setup](docs/WINDOWS.md). Windows and macOS kernel tests are not yet
+verified; native isolated task launchers are still pending on those platforms.
 
 ## Quick start (Linux/macOS service, synthetic data only)
 

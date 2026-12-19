@@ -12,6 +12,12 @@ KINDS = {"fact", "skill", "document", "secret", "evidence"}
 MAX_CONTENT = 64_000
 
 
+def valid_principal(value):
+    if type(value) is int:
+        return 0 <= value <= 2**32-1
+    return isinstance(value, str) and len(value) <= 184 and bool(re.fullmatch(r"S-1-(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*)){1,15}", value))
+
+
 def string(value, maximum=128):
     if not isinstance(value, str) or not value.strip() or len(value) > maximum:
         raise ValueError("Invalid string")
@@ -27,7 +33,7 @@ def namespace(value):
 
 @dataclass(frozen=True)
 class Lease:
-    uid: int
+    uid: int | str
     task: str
     scopes: frozenset[str]
     actions: frozenset[str]
@@ -35,7 +41,9 @@ class Lease:
 
 
 class Service:
-    def __init__(self, vault: Vault, owner_uid: int, *, clock=time.monotonic):
+    def __init__(self, vault: Vault, owner_uid: int | str, *, clock=time.monotonic):
+        if not valid_principal(owner_uid):
+            raise ValueError("Invalid owner principal")
         self.vault, self.owner_uid, self.clock = vault, owner_uid, clock
         self.leases: dict[str, Lease] = {}
 
@@ -79,10 +87,12 @@ class Service:
             if uid != self.owner_uid:
                 raise PermissionError("Denied")
             if action == "grant":
-                target = req.get("uid")
+                if "principal" in req and "uid" in req:
+                    raise ValueError("Specify one principal")
+                target = req.get("principal", req.get("uid"))
                 ttl = req.get("ttl", 300)
                 scopes, actions = req.get("scopes"), req.get("actions")
-                if (type(target) is not int or target <= 0 or target == self.owner_uid
+                if (not valid_principal(target) or type(target) is not type(self.owner_uid) or target in (0, "S-1-5-18", self.owner_uid)
                         or type(ttl) is not int or not 1 <= ttl <= 3600
                         or not isinstance(scopes, list) or not 1 <= len(scopes) <= 64
                         or not isinstance(actions, list) or not actions
@@ -166,7 +176,9 @@ class Service:
                     hits.append((score, id_, obj))
         return [self._view(id_, obj) for _, id_, obj in sorted(hits, key=lambda x: (-x[0], x[1]))[:limit]]
 
-    def execute(self, uid: int, request: dict):
+    def execute(self, uid: int | str, request: dict):
+        if not valid_principal(uid) or type(uid) is not type(self.owner_uid):
+            raise PermissionError("Invalid authenticated principal")
         if not isinstance(request, dict):
             raise ValueError("Invalid request")
         # No content, token, or query in audit. Results released only after commit.

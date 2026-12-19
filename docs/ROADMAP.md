@@ -16,6 +16,8 @@ repository name until the maintainer renames it.
 | 1.0 | Stable APIs, documented deployment, upgrade/recovery, supported platforms, threat model checked against real setup | Community review, release checklist, no unresolved high-severity issues within declared threat model |
 
 ## v0.4 status
+v0.4.2 implements native Windows NTFS and pipe service; real Windows CI and
+platform isolation gates remain open. See [Windows setup](WINDOWS.md).
 Offline maintenance, one lease per UID, systemd launcher and probe scripts are
 implemented. Local unit and recovery benchmarks pass, but local execution
 blocks Unix sockets and has no running systemd manager. The genuine distinct

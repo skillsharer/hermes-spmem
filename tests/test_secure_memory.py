@@ -1,4 +1,5 @@
 import os
+import sys
 import errno
 from pathlib import Path
 import socket
@@ -10,19 +11,22 @@ from unittest.mock import patch
 
 from cryptography.exceptions import InvalidTag
 from local_memory.vault import Vault
+from local_memory.platform_security import private_directory, create_private_file
 from local_memory.service import Service
 from local_memory.ipc import Server, request
 
 PASSWORD = "synthetic-only-long-passphrase"
 CANARY = "PRIVATE-CANARY-7X9-FULL-CONTENT"
-OWNER, AGENT = os.getuid(), os.getuid() + 1
+OWNER = os.getuid() if hasattr(os, "getuid") else 1000
+AGENT = OWNER + 1
 
 
 class SecurityTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.path = Path(self.temp.name) / "vault.db"
+        self.path = Path(self.temp.name) / "private" / "vault.db"
+        private_directory(self.path.parent)
         self.vault = Vault(self.path, PASSWORD)
         self.addCleanup(self.vault.close)
         self.now = 10
@@ -145,12 +149,15 @@ class SecurityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.grant(uid=OWNER)
         legacy = self.path.with_name("legacy.db")
+        create_private_file(legacy)
         with sqlite3.connect(legacy) as db:
             db.execute("CREATE TABLE old(text)")
-        legacy.chmod(0o600)
+        if sys.platform != "win32":
+            legacy.chmod(0o600)
         with self.assertRaises(ValueError):
             Vault(legacy, PASSWORD)
 
+    @unittest.skipIf(sys.platform == "win32", "POSIX socket test")
     def test_kernel_peer_credentials_ignore_claimed_uid(self):
         # Actual Unix socket. Different UID authorization covered by policy tests;
         # separate OS identity end-to-end testing is required before release.

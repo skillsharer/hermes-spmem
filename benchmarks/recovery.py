@@ -7,6 +7,7 @@ import time
 
 from local_memory.vault import Vault
 from local_memory.maintenance import backup, restore
+from local_memory.platform_security import private_directory
 
 def measure(fn):
     start = time.perf_counter()
@@ -21,7 +22,8 @@ def main():
         parser.error("records must be 1..100000")
     password, rotated = "synthetic-benchmark-passphrase", "synthetic-rotated-passphrase"
     with tempfile.TemporaryDirectory() as temp:
-        root = Path(temp)
+        root = Path(temp) / "private"
+        private_directory(root)
         db, snapshot, restored = (root / name for name in ("vault.db","backup.db","restored.db"))
         with Vault(db, password) as vault, vault.db:
             for i in range(args.records):

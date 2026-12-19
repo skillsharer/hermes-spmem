@@ -6,18 +6,13 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-import stat
 import uuid
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 
-def private_directory(path: Path) -> None:
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = path.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise PermissionError("Vault requires an owner-only directory")
+from .platform_security import private_directory, private_file, create_private_file
 
 
 class Vault:
@@ -35,14 +30,16 @@ class Vault:
         if existing and not path.exists():
             raise FileNotFoundError("Vault does not exist")
         try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            create_private_file(path)
         except FileExistsError:
-            info = path.lstat()
-            if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-                raise PermissionError("Vault file must be owner-only")
+            private_file(path)
         else:
-            os.close(fd)
             fresh = True
+            private_file(path)
+        for suffix in ("-journal", "-wal", "-shm"):
+            sidecar = Path(str(path) + suffix)
+            if os.path.lexists(sidecar):
+                private_file(sidecar)
         self.db = sqlite3.connect(path)
         try:
             self.db.execute("PRAGMA temp_store=MEMORY")

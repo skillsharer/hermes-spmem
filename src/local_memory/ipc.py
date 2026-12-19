@@ -14,6 +14,7 @@ from .service import Service
 from .peer import peer_uid, supported
 from .vault import Vault
 from .maintenance import backup, restore, import_document, vault_lock
+from .platform_security import current_principal, privileged, private_directory
 
 MAX_REQUEST = 512_000
 MAX_RESPONSE = 16_000_000
@@ -40,7 +41,7 @@ class Handler(socketserver.StreamRequestHandler):
             pass
 
 
-class Server(socketserver.UnixStreamServer):
+class Server(getattr(socketserver, "UnixStreamServer", socketserver.BaseServer)):
     def __init__(self, path: Path, service: Service):
         if not supported():
             raise RuntimeError("Authenticated POSIX peer credentials required")
@@ -69,6 +70,8 @@ class Server(socketserver.UnixStreamServer):
 
 
 def request(path, payload):
+    if not supported():
+        raise RuntimeError("POSIX local transport unavailable")
     data = json.dumps(payload, ensure_ascii=False).encode() + b"\n"
     if len(data) > MAX_REQUEST:
         raise ValueError("Request too large")
@@ -94,9 +97,16 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     serve = sub.add_parser("serve")
     serve.add_argument("--db", type=Path, required=True)
-    serve.add_argument("--socket", type=Path, required=True)
+    serve.add_argument("--socket", type=Path)
+    serve.add_argument("--pipe")
+    serve.add_argument("--allow-sid", action="append", default=[])
     call = sub.add_parser("call")
-    call.add_argument("--socket", type=Path, required=True)
+    call.add_argument("--socket", type=Path)
+    call.add_argument("--pipe")
+    call.add_argument("--owner-sid")
+    prepare = sub.add_parser("prepare")
+    prepare.add_argument("--directory", type=Path, required=True)
+    sub.add_parser("identity")
     for name in ("verify", "rotate", "import"):
         cmd = sub.add_parser(name)
         cmd.add_argument("--db", type=Path, required=True)
@@ -109,18 +119,35 @@ def main():
         cmd.add_argument("--source", type=Path, required=True)
         cmd.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "identity":
+        print(json.dumps({"principal": current_principal()}))
+        return 0
+    if args.command in {"serve", "call"}:
+        if sys.platform == "win32":
+            if not args.pipe or args.socket or (args.command == "call" and not args.owner_sid):
+                parser.error("Windows requires --pipe and call requires --owner-sid")
+        elif not args.socket or args.pipe or (args.command == "serve" and args.allow_sid) or (args.command == "call" and args.owner_sid):
+            parser.error("POSIX requires --socket; Windows pipe options are unsupported")
     if args.command == "call":
         try:
             payload = json.loads(sys.stdin.buffer.read(MAX_REQUEST + 1))
-            answer = request(args.socket, payload)
+            if sys.platform == "win32":
+                from .windows_pipe import request as pipe_request
+                answer = pipe_request(args.pipe, payload, owner_sid=args.owner_sid)
+            else:
+                answer = request(args.socket, payload)
             print(json.dumps(answer, ensure_ascii=False))
             return 0 if answer["ok"] else 1
         except Exception:
             print("Local request failed", file=sys.stderr)
             return 1
     try:
-        if os.getuid() == 0:
-            raise PermissionError("Never run as root")
+        if privileged():
+            raise PermissionError("Use a dedicated non-administrator identity")
+        if args.command == "prepare":
+            private_directory(args.directory)
+            print(json.dumps({"ok": True}))
+            return 0
         password = prompt_password("Vault passphrase: ")
         if args.command in {"backup", "restore"}:
             operation = backup if args.command == "backup" else restore
@@ -130,7 +157,13 @@ def main():
             with vault_lock(args.db), Vault(args.db, password, existing=args.command != "serve") as vault:
                 del password
                 if args.command == "serve":
-                    with Server(args.socket, Service(vault, os.getuid())) as server:
+                    service = Service(vault, current_principal())
+                    if sys.platform == "win32":
+                        from .windows_pipe import WindowsServer
+                        server = WindowsServer(args.pipe, service, allowed_sids=args.allow_sid)
+                    else:
+                        server = Server(args.socket, service)
+                    with server:
                         server.serve_forever()
                 elif args.command == "verify":
                     print(json.dumps({"ok": True, **vault.verify()}))

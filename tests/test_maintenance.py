@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -9,7 +10,9 @@ from cryptography.exceptions import InvalidTag
 from local_memory.vault import Vault
 from local_memory.maintenance import backup, restore, import_document, vault_lock
 from local_memory.service import Service
-from local_memory.launcher import task_unit, trusted_path
+from local_memory.platform_security import private_directory, private_file, current_principal
+if sys.platform != "win32":
+    from local_memory.launcher import task_unit, trusted_path
 
 PASS = "synthetic-only-passphrase"
 NEW = "rotated-synthetic-passphrase"
@@ -19,10 +22,11 @@ class MaintenanceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name) / "private"
+        private_directory(self.root)
         self.path = self.root / "vault.db"
         with Vault(self.path, PASS) as vault:
-            self.id = Service(vault, os.getuid()).execute(os.getuid(), {
+            self.id = Service(vault, current_principal()).execute(current_principal(), {
                 "action":"put","namespace":"private","kind":"secret","content":CANARY})["id"]
 
     def test_backup_restore_and_inventory(self):
@@ -35,7 +39,7 @@ class MaintenanceTests(unittest.TestCase):
             self.assertEqual(vault.get(self.id)["content"], CANARY)
             self.assertEqual(vault.verify(), result)
         for file in (self.path, snapshot, restored):
-            self.assertEqual(file.stat().st_mode & 0o777, 0o600)
+            private_file(file)
             self.assertNotIn(CANARY.encode(), file.read_bytes())
         with self.assertRaises(ValueError):
             Vault(snapshot, PASS)
@@ -96,10 +100,10 @@ class MaintenanceTests(unittest.TestCase):
             obj = vault.get(id_)
             self.assertEqual(obj["content"], CANARY)
             self.assertEqual((obj["status"], obj["origin"], obj["authority"]), ("proposed", "import", "evidence"))
-            service = Service(vault, os.getuid())
-            token = service.execute(os.getuid(), {"action":"grant","uid":os.getuid()+1,"task":"test","scopes":["alpha"],"actions":["read"]})["token"]
+            service = Service(vault, current_principal())
+            token = service.execute(current_principal(), {"action":"grant","uid":(current_principal()+1 if hasattr(os, "getuid") else "S-1-5-21-99-99-99-1001"),"task":"test","scopes":["alpha"],"actions":["read"]})["token"]
             with self.assertRaises(PermissionError):
-                service.execute(os.getuid()+1, {"action":"read","id":id_,"token":token})
+                service.execute((current_principal()+1 if hasattr(os, "getuid") else "S-1-5-21-99-99-99-1001"), {"action":"read","id":id_,"token":token})
         self.assertEqual(source.read_bytes(), CANARY.encode())
         self.assertNotIn(CANARY.encode(), self.path.read_bytes())
 
@@ -109,6 +113,7 @@ class MaintenanceTests(unittest.TestCase):
             backup(missing, self.root / "backup.db", PASS)
         self.assertFalse(missing.exists())
 
+@unittest.skipIf(sys.platform == "win32", "POSIX launcher")
 class LauncherTests(unittest.TestCase):
     def test_unit_properties_and_no_token(self):
         args = task_unit(unit="local-memory-"+"a"*32+".service",uid=1001,gid=1001,
