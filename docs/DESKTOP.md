@@ -1,5 +1,9 @@
 # Hermes Desktop connection status
 
+**Start with the [standalone plugin](STANDALONE_DESKTOP.md)** for v0.7.0. It uses a settings page and a namespaced RPC. The older developer patch below targets the built-in Memory screen and is optional.
+
+## Earlier development integrations
+
 Version 0.6.3 packages the [check, install and remove commands](../integrations/hermes-desktop/README.md) separately from the provider. See the [upstream proposal](../integrations/hermes-desktop/UPSTREAM.md) for the public plugin approach.
 
 Version 0.6.2 adds an optional [source patch and setup guide](../integrations/hermes-desktop/README.md) for the existing settings screen. It shows a permission snapshot and expiry for the active profile. It is not included in upstream releases.

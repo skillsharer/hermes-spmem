@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.6.3 — optional [Hermes Desktop developer installer](integrations/hermes-desktop/README.md). Packaged Desktop and isolation remain unverified.**
+**v0.7.0 — standalone [Hermes Desktop status plugin](docs/STANDALONE_DESKTOP.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -22,9 +22,9 @@ Follow the [live connection guide](docs/QUICKSTART.md) to issue a five-minute le
 `local-memory-hermes connect` in a temporary profile on Linux, macOS or Windows.
 Existing Hermes files are outside the vault. Use test data only.
 
-## Desktop development
+## Hermes Desktop
 
-The normal provider install leaves Hermes source untouched. To try the optional permission panel in a trusted, pinned source checkout, follow the [installation and rollback guide](integrations/hermes-desktop/README.md). The separate developer command checks compatibility before editing the checkout.
+The optional [status plugin](docs/STANDALONE_DESKTOP.md) uses public SDK hooks. It shows allowed actions and time remaining under **Settings → Plugins → Secure memory**. Install it separately in the restricted task profile. Metadata sharing is off by default. The older source patch is unnecessary for this page.
 
 ## Edit encrypted memory
 

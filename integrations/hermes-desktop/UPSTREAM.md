@@ -1,5 +1,7 @@
 # Proposal for Hermes maintainers
 
+**Update for v0.7.0** — the [standalone status page](../../docs/STANDALONE_DESKTOP.md) uses the existing registerSettingsPage and register_rpc APIs. No upstream change is required for that approach. The draft below is relevant only if maintainers want a common interface across providers.
+
 ## Could the Desktop SDK expose profile-scoped memory permissions?
 
 A provider may be installed and responding while the current task has only search permission or its access is about to expire. A ready badge alone leaves users guessing whether they can read records or submit changes.

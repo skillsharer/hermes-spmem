@@ -104,6 +104,10 @@ jobs:
         run: python benchmarks/hermes_context.py
         env:
           PYTHONPATH: upstream-hermes
+      - name: Test standalone RPC registration before any source patch
+        run: python tests/standalone_gateway_probe.py
+        env:
+          PYTHONPATH: upstream-hermes
       - name: Verify installed Desktop command against pinned upstream
         run: |
           python -m pip install ./integrations/hermes-desktop
@@ -134,12 +138,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '26.15.1'
-      - name: Test patched Memory settings
+      - name: Run standalone Desktop contract
+        run: node --experimental-vm-modules tests/status_plugin.mjs
+      - name: Test standalone and patched Memory settings
         working-directory: upstream-hermes
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
         run: |
-          git apply "$GITHUB_WORKSPACE/integrations/hermes-desktop/secure-memory.patch"
           npm install --global pnpm@12.15.0
           pnpm install --frozen-lockfile --filter './apps/desktop...'
+          cp "$GITHUB_WORKSPACE/integrations/secure-memory-status/desktop/plugin.js" apps/desktop/src/contrib/secure-status-plugin.js
+          cp "$GITHUB_WORKSPACE/tests/status-panel.test.tsx" apps/desktop/src/contrib/status-panel.test.tsx
+          pnpm --dir apps/desktop exec vitest run src/contrib/status-panel.test.tsx
+          git apply "$GITHUB_WORKSPACE/integrations/hermes-desktop/secure-memory.patch"
           pnpm --dir apps/desktop exec vitest run src/app/settings/memory/memory-layers.test.tsx

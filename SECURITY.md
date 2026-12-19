@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.6.2
+# Threat model and limitations — v0.7.0
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -134,3 +134,7 @@ The service instance identifier detects restarts. It grants no access. Matching 
 ## Optional Desktop patch
 
 LOCAL_MEMORY_DESKTOP_STATUS=1 opts the patched backend into sharing action names and lease lifetime through the existing profile-scoped memory status route. All authorized consumers of that route may see this metadata, including web clients. Leave it unset on shared gateways. Renderer state is advisory. Owner authentication stays separate. Never run the agent under the trusted owner identity.
+
+## Standalone Desktop plugin
+
+The optional [SDK plugin](docs/STANDALONE_DESKTOP.md) registers a gateway RPC independently of the source patch. The same opt-in flag allows authorized gateway clients to see action names and time remaining for the serving profile. Turning off the renderer alone does not disable that RPC. Remote gateways can transmit this metadata off-device. The plugin cannot grant permissions, execute a credential operation, edit records or administer the vault. The underlying renderer and gateway remain trusted.
