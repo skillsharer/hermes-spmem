@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.5.5 — experimental [Hermes Desktop readiness checks](docs/DESKTOP.md). Packaged Desktop and isolation remain unverified.**
+**v0.6.0 — experimental [offline owner editor](docs/OWNER_EDITOR.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -21,6 +21,16 @@ The offline demo checks provider discovery, scoped retrieval and revocation with
 Follow the [live connection guide](docs/QUICKSTART.md) to issue a five-minute lease and run
 `local-memory-hermes connect` in a temporary profile on Linux, macOS or Windows.
 Existing Hermes files are outside the vault. Use test data only.
+
+## Edit encrypted memory
+
+Stop the vault service and run the following as its owner in a trusted graphical session with Python and Tk.
+
+```sh
+local-memory-owner --db "/absolute/path/to/private/demo.db"
+```
+
+The [owner guide](docs/OWNER_EDITOR.md) covers approval, Markdown edits and revision history. The window runs separately from [Hermes Desktop](docs/DESKTOP.md). Use synthetic data only.
 
 ## What exists today
 

@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.4.3
+# Threat model and limitations — v0.6.0
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -120,3 +120,7 @@ not attest answer truth or prevent an authorized compromised task from
 submitting arbitrary text (including data it could already read). Owner
 inspection, host/guest/engine trust and real Hermes runtime gates remain.
 See docs/RESULT_DELIVERY.md.
+
+## Offline owner editor
+
+The [editor](docs/OWNER_EDITOR.md) requires the existing vault passphrase and OS file access. It adds no RPC, administrator token or agent tool. Run it on a trusted graphical desktop inaccessible to the agent. Widgets and process memory hold plaintext while editing. Idle locking depends on event processing and cannot defend against a compromised owner account. An owner opening the vault can decrypt every record even though the UI limits displayed kinds. Keep native Hermes files, caches and backups in the threat model.

@@ -1,5 +1,7 @@
 # Hermes Desktop connection status
 
+For encrypted Markdown editing in a separate owner window, see the [owner editor](OWNER_EDITOR.md).
+
 Version 0.5.5 implements the provider side of Desktop readiness. The upstream app already has a memory settings panel. This change uses that panel's provider discovery path. It adds no renderer code, installation wizard, owner login or editor. A regular Desktop launch without a provisioned task lease should show the provider as unavailable if installed in its Python environment.
 
 ## What to try
