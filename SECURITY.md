@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.4.0
+# Threat model and limitations — v0.4.1
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -13,7 +13,7 @@ data until deployment, recovery and external review milestones are complete.
   SQLCipher; a generic client can open it and inspect ciphertext/metadata.
   Authentication detects modified ciphertext, not deletion, rollback or replay
   of previously valid ciphertext. No claim of whole-file integrity.
-- Linux AF_UNIX/SO_PEERCRED authenticates the connecting UID. The trusted owner
+- Linux AF_UNIX/SO_PEERCRED and experimental macOS libc getpeereid authenticate the connecting UID. The trusted owner
   UID has full access; the task must run under a different, restricted UID.
   The service keeps bearer tokens in memory; the launcher passes a copy using
   a root-private runtime credential file and systemd LoadCredential. Tokens
@@ -54,7 +54,7 @@ protection, local model integration, credential broker, secure erasure or OS
 keychain. Old keys can still decrypt retained backups or disk remnants. Memory and swap/crash dumps can
 contain plaintext; terminal/client output and native Hermes logs remain outside
 the service. Operating system ACLs/encrypted disk and locked-down identities
-are required, not automatically installed. No MAC or Windows support yet.
+are required, not automatically installed. macOS native peer authentication is implemented but not yet verified; Windows native service and macOS native isolated runtime are pending.
 Service is serial and local clients can cause denial of service; requests are
 bounded and have per-read timeout, not a global rate or resource quota.
 Audit records are encrypted but not append-only against the owner or host.

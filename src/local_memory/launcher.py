@@ -14,6 +14,7 @@ from pathlib import Path
 import pwd
 import re
 import stat
+import sys
 import subprocess
 import tempfile
 import uuid
@@ -131,6 +132,8 @@ def _dedicated_user(uid):
 
 
 def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions, ttl, command):
+    if not sys.platform.startswith("linux"):
+        raise RuntimeError("The systemd launcher requires Linux")
     if os.getuid() != 0 or os.geteuid() != 0:
         raise PermissionError("Trusted administrator only")
     if owner_uid <= 0 or owner_uid == task_uid or task_uid <= 0:
@@ -211,5 +214,5 @@ def main():
                         ttl=args.ttl, command=command)
     except (Exception, KeyboardInterrupt):
         # Do not echo token, task args or paths.
-        print("Isolated task launch failed or interrupted", file=__import__("sys").stderr)
+        print("Isolated task launch failed or interrupted", file=sys.stderr)
         return 1

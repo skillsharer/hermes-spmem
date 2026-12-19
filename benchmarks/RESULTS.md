@@ -35,3 +35,9 @@ plaintext canary. Timings are single local observations.
 Unit suite: 19 passed, 1 skipped (Unix socket EPERM). Real UID probe and systemd
 sandbox probe added but not executed locally (no root, no running systemd
 manager). Neither real host isolation nor Hermes comparison has been verified.
+
+## v0.4.1 platform portability
+Local Linux unit suite: 22 passed, 1 skipped (Unix socket EPERM).
+Darwin getpeereid binding tested with a mocked libc result, not a macOS kernel.
+macOS CI job requires real peer IPC test, but no macOS result verified at time
+of publication. Windows is a planned native implementation, not supported yet.

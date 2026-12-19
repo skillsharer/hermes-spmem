@@ -1,17 +1,17 @@
-"""Linux local IPC. No HTTP, DNS or TCP."""
+"""POSIX local IPC. No HTTP, DNS or TCP."""
 import json
 import os
 from pathlib import Path
 import socket
 import socketserver
 import stat
-import struct
 import getpass
 import argparse
 import sys
 import warnings
 
 from .service import Service
+from .peer import peer_uid, supported
 from .vault import Vault
 from .maintenance import backup, restore, import_document, vault_lock
 
@@ -23,7 +23,7 @@ class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         self.connection.settimeout(3)
         try:
-            _, uid, _ = struct.unpack("3i", self.connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+            uid = peer_uid(self.connection)
             line = self.rfile.readline(MAX_REQUEST + 1)
             if len(line) > MAX_REQUEST or not line.endswith(b"\n"):
                 raise ValueError("Invalid request")
@@ -42,8 +42,8 @@ class Handler(socketserver.StreamRequestHandler):
 
 class Server(socketserver.UnixStreamServer):
     def __init__(self, path: Path, service: Service):
-        if not sys.platform.startswith("linux") or not hasattr(socket, "SO_PEERCRED"):
-            raise RuntimeError("Linux peer credentials required")
+        if not supported():
+            raise RuntimeError("Authenticated POSIX peer credentials required")
         self.path = Path(path).absolute()
         info = self.path.parent.lstat()
         if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
