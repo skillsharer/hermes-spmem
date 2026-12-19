@@ -4,18 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hermes-spmem"
-version = "0.1.0"
-description = "Experimental privacy-aware SP-Mem memory provider for Hermes Agent"
+version = "0.2.0"
+description = "Independent local-first, privacy-aware memory engine"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 dependencies = []
 
-[project.urls]
-Repository = "https://github.com/skillsharer/hermes-spmem"
-
-[project.entry-points."hermes_agent.memory_providers"]
-spmem = "hermes_spmem.provider:SPMemProvider"
+[project.optional-dependencies]
+gguf = ["llama-cpp-python>=0.3,<0.4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

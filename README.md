@@ -1,114 +1,165 @@
-# hermes-spmem
+# Local Memory Engine
 
-Experimental privacy-aware memory provider for [Hermes Agent](https://github.com/NousResearch/hermes-agent), built on the research implementation of [SP-Mem](https://github.com/Jensassss/SP-Mem).
+**v0.2.0 — experimental independent memory library.** The repository and
+distribution keep their existing name until the maintainer renames them.
+The Python package is `local_memory`.
 
-**Status: v0.1.0 / research preview. Do not use with real secrets or sensitive production data.** The adapter tests run against a simulated SP-Mem backend; live Hermes + SP-Mem + Qdrant + local-model testing is still needed. This is an independent community project, not endorsed by either upstream.
+A local-first memory engine that retains useful, approved knowledge instead of
+a dossier about the person using it. Inspired by SP-Mem's separation of
+knowledge and private values, but implemented independently. This is not a
+fork, adapter, or reproduction of SP-Mem.
 
-## Why?
-
-An agent should become more useful without building an indiscriminate dossier on its operator. This provider attempts to retain generalized technical lessons and workflow knowledge instead of personal profiles or raw transcripts. It implements Hermes' existing memory-provider interface without a Hermes fork.
+## Architecture
 
 ```mermaid
 flowchart TD
-  A[Hermes Agent] --> B[SPMemProvider]
-  B --> C[Heuristic input screen]
-  C --> D[Short-lived SP-Mem subprocess]
-  D --> E[Local chat and embedding models]
-  D --> F[Qdrant: inferred memories]
-  D --> G[In-memory history and private mappings]
-  F --> D --> H[Scoped and screened recall]
-  H --> A
+    A[Conversation in caller memory] --> B[Input screening]
+    B --> C[Optional local GGUF extraction]
+    C --> D[Screened draft lessons in RAM]
+    D --> E[Caller review and explicit approval]
+    M[Manually authored lesson] --> E
+    E --> F[Independent write screening]
+    F --> G[Optional local embedding]
+    G --> H[(SQLite: approved lessons and optional vectors)]
+    Q[Recall query] --> R[Screening and lexical or semantic search]
+    H --> R
+    R --> S[Screened memory hits, untrusted reference data]
 ```
 
-### v0.1 design choices
+- **Zero required runtime dependencies:** Python standard library and SQLite.
+- **No HTTP server, SDK for cloud APIs, SP-Mem checkout, subprocess bridge,
+  Hermes plugin, Qdrant or Neo4j.** The core does not make network requests.
+- Automatic *proposal* and semantic retrieval are optional, using existing
+  local GGUF files through in-process llama.cpp inference.
+- No exact-value mapping or hydration, no raw conversation history, no user
+  dossier, no automatic persistence of model output.
+- One database file per trust boundary. Plaintext approved lessons, optional
+  embeddings, and minimal indexing metadata. File mode 0600 is enforced on
+  POSIX; this is not encryption or authentication.
+- Search ranks cosine similarity (token-count vectors by default; local model
+  vectors if configured). Linear scan is intentional for small agent memories.
+- Inspect and delete memories explicitly; exact normalized duplicates are
+  ignored. Conflicting lessons are not silently merged or updated.
 
-- Opt-in configuration per Hermes home, limited to a single-user CLI primary agent. No gateway or subagent support yet.
-- Calls actual `spmem_memory.Memory.from_config`, `add(infer=True)` and `search()` APIs, in a separate Python interpreter. Dependencies stay out of Hermes' environment.
-- Custom fact extraction prompt favors generalizable knowledge. A heuristic input screen skips turns containing common credentials or email addresses; it is deliberately not a comprehensive detector.
-- Local-only literal loopback model and Qdrant endpoints. No inherited cloud API key or proxy environment in the worker.
-- Profile-path-derived opaque namespace and separate vector collection; cross-session recall within a profile. No global mutable provider singleton.
-- Vector-only mode; SP-Mem history and exact-value mapping SQLite is `:memory:` for each operation. No private-value hydration or raw-memory tool. This intentionally supports less than the full SP-Mem research architecture.
-- Bounded in-memory write queue; slow writes do not block responses and may be dropped on shutdown or overload. Recall has a configurable timeout. Worker output/errors are not forwarded to Hermes logs.
+## Quick start
 
-## Installation (macOS/Linux)
-
-### 1. Prepare trusted upstream dependencies
-
-Install Hermes normally. The adapter uses the `hermes_agent.memory_providers` package-entry-point interface documented by upstream. The inspected SP-Mem source exposes the Python API described above; use a reviewed checkout rather than installing an unrelated PyPI package named `spmem`.
+Python 3.10+; use a local virtual environment.
 
 ```bash
-git clone https://github.com/Jensassss/SP-Mem.git
-cd SP-Mem
-# Reviewed source revision for this preview:
-git checkout 8f1b15d776cb39062f43db1ec5f21fdf46fbe47c
-uv venv --python 3.12
-uv pip install --python .venv/bin/python -r requirements.txt
-cd ..
+uv venv
+uv pip install -e .
 ```
 
-Start a local Qdrant server (bind the HTTP port to loopback only) and local OpenAI-compatible chat and embedding services. The embedding endpoint must accept the requested `dimensions` parameter, and the chat endpoint must support JSON object responses. Use the same model/dimension for the life of a collection. The example uses Ollama-style URLs; actual model compatibility is unverified. Consult the respective services' installation instructions. Do not expose Qdrant to untrusted users or the public network.
+Install build dependencies beforehand if setup must also work offline.
+No model download or external service is needed to use the core.
 
-### 2. Install the adapter into the *existing Hermes Python environment*
+```python
+from local_memory import MemoryStore
+
+with MemoryStore("private/memory.db") as memory:
+    # Explicitly approve a concise, non-sensitive, reusable lesson.
+    saved = memory.remember(
+        "Use bounded retries with exponential backoff",
+        approved=True,
+    )
+    for hit in memory.search("bounded retries"):
+        print(hit.memory.text, hit.score)
+
+    # Review all stored content.
+    print(memory.list())
+
+    # Delete one approved entry if no longer useful.
+    memory.forget(saved.id)
+```
+
+Choose a database path outside synced directories and source repositories; keep
+its parent directory private and use encrypted storage. Use a separate database
+for each independent agent or user. A profile-scope database is not an OS
+security boundary.
+
+### Optional: local model extraction and semantic retrieval
+
+Install the extra once, outside your offline runtime if needed:
 
 ```bash
-git clone https://github.com/skillsharer/hermes-spmem.git
-cd hermes-spmem
-# Replace this with the interpreter actually used to launch Hermes:
-HERMES_PYTHON=/absolute/path/to/hermes-agent/.venv/bin/python
-uv pip install --python "$HERMES_PYTHON" -e .
+uv pip install -e '.[gguf]'
 ```
 
-Verify the entry point is installed in that environment:
+Obtain trusted chat and embedding GGUF files separately. The implementation uses
+only explicit existing model files, never a remote model ID or a model download
+function. An embedding model must return one pooled vector per input. The
+optional package and native binaries must themselves be trusted.
 
-```bash
-"$HERMES_PYTHON" -c 'from importlib.metadata import entry_points; print([e.name for e in entry_points(group="hermes_agent.memory_providers")])'
+```python
+from local_memory import MemoryStore
+from local_memory.models import GGUFEmbedder, GGUFExtractor
+
+extractor = GGUFExtractor("/absolute/path/chat.gguf")
+embedder = GGUFEmbedder("/absolute/path/embedding.gguf")
+
+with MemoryStore("private/semantic.db", embedder=embedder) as memory:
+    proposals = memory.propose(
+        "Our service became slow when each request initialized a model.",
+        "Initialize the model once and reuse it across requests.",
+        extractor=extractor,
+    )
+    # Present proposals to the human for review. No writes have occurred.
+    for lesson in proposals:
+        print(lesson)
+        if input("Store this lesson? [y/N] ").strip().lower() == "y":
+            memory.remember(lesson, approved=True)
+
+    hits = memory.search("reduce inference initialization overhead")
 ```
 
-### 3. Configure an isolated test profile
+The example is a review workflow, not an instruction to feed unknown secrets to
+an LLM. A rejected input raises `PrivacyError`; no draft is persisted.
+The embedding model identity includes a SHA-256 digest of its model file and
+context setting. Changing the embedding model requires a new database; retrieval
+never silently compares incompatible vectors. On Apple Silicon, pass
+`n_gpu_layers=-1` if your llama.cpp build supports Metal. The model path is not
+stored in the database.
 
-Copy `spmem.example.json` to `spmem.json` inside the desired Hermes profile home (`~/.hermes` for the default profile). Replace the absolute interpreter/source paths, chat and embedding model names, dimensions, and endpoint URLs. Set `enabled` to `true` only after reviewing the threat model below.
+## Privacy and trust
 
-In that profile's `config.yaml`, merge the following fields (do not overwrite unrelated settings):
+This project implements **data minimization**, not guaranteed anonymization.
+Regex screening and a local model can both miss sensitive information.
+Only approve a lesson if you would be comfortable retaining it persistently.
+A boolean approval is a caller contract, not proof of human consent. A hostile
+caller can bypass it or modify files. Custom extractor/embedder implementations
+are trusted code and must not contact external APIs.
 
-```yaml
-memory:
-  provider: spmem
-  memory_enabled: false
-  user_profile_enabled: false
-  prefetch_spill_enabled: false
-```
+Retrieved lessons can include misleading instructions. Treat them as untrusted
+reference data; never blindly execute them or send them to a remote LLM.
+The calling application may log raw conversations independently. Files are
+not encrypted by this library and deleting a lesson is not guaranteed secure
+erasure from backups, journals, snapshots, swap or SSD media. See SECURITY.md.
 
-Restart Hermes and inspect `hermes memory status`. Start a local CLI session using synthetic technical examples; end the turn, allow the async write to complete, then try a related query in a new session. Check the Qdrant collection contains generalized memories, not input canaries. Missing configuration or unsupported platform disables the adapter. The provider is discoverable before profile config is validated, so status alone does not establish a successful connection.
+## Migration from v0.1
 
-No existing Hermes files are migrated or erased. Disabling native Markdown memory depends on your installed Hermes version; verify both flags take effect before relying on them.
+The adapter and its Hermes entry point are removed. v0.2 is a standalone Python
+library, not a Hermes memory provider. No migration of old Qdrant data, Hermes
+Markdown memories or sessions is attempted. They remain where they were.
+Uninstall the old plugin and update the calling application separately.
 
-### 4. Rollback
-
-Set `memory.provider` back to its previous value, restart Hermes, then uninstall `hermes-spmem` from its environment if desired. Stored Qdrant collections remain until explicitly removed. To start over, review and delete only your profile's `hermes_spmem_<scope>` collection in the trusted Qdrant admin interface (destructive). Its scope is the first 32 hex characters of SHA-256 of the resolved Hermes home path. Moving a profile changes its scope; do not treat this identifier as an authentication secret.
-
-## Security boundaries and limitations
-
-See [SECURITY.md](SECURITY.md). In particular:
-
-- Hermes may still store plaintext transcripts in `state.db`, sessions, skills, logs and tool outputs. This plugin does not intercept the core storage or model-request path.
-- SP-Mem's extraction is probabilistic. Unknown credentials, names, confidential technical content, prompt injections and sensitive facts may evade the heuristic and extraction prompt and end up in Qdrant. Embeddings and inferred facts are not anonymized by definition. Never use real sensitive inputs in this preview.
-- Subprocess isolation separates dependencies and failures, not privileges. Local endpoint validation is not a network sandbox; a local service can forward data to third parties, retain its own logs or be malicious. Qdrant scopes are logical isolation, not access control. Use trusted local infrastructure, encrypted storage, appropriate OS/network isolation and retention policies.
-- No exact-value retrieval, graph storage, guaranteed secure deletion, multi-user access policy, or migration of existing memories is implemented. SP-Mem can retain private mappings in its own SQLite implementation; this adapter chooses ephemeral storage instead.
-
-## Development and testing
+## Development and evidence
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-The tests exercise the provider, strict endpoint validation, credential-pattern filtering, no hydration/tool-history forwarding, scoped recall and an actual subprocess running a synthetic upstream API. They don't validate SP-Mem model output, real service networking, or complete Hermes integration. A full live integration and privacy evaluation is the next milestone.
+Tests cover explicit approval, privacy screening before and after extraction,
+non-persistence of synthetic turn canaries, duplicate handling, restart,
+retrieval, separation, permissions, deletion, embedding compatibility, and
+the core workflow with Python socket/DNS creation blocked. A five-query
+synthetic lexical retrieval smoke test is included; it is not a semantic
+benchmark or a leakage bound. GGUF API tests use a synthetic model double;
+real-model quality, performance and native-library network isolation remain
+unverified. See SECURITY.md before considering production use.
 
-The implementation was checked against the upstream Hermes provider ABC (`agent/memory_provider.py`, blob `5b4bd8bb802bf6e731159aaabb45ddb740179303`) and SP-Mem source (`8f1b15d776cb39062f43db1ec5f21fdf46fbe47c`). These are reference revisions, not a production compatibility guarantee.
+## Attribution
 
-Contributions welcome. Please use synthetic canaries in tests, include failure cases, and avoid attaching real transcripts, credentials or private artifacts to issues. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Research attribution
-
-SP-Mem: Wenjie Wang, Wenhe Si, Xinyue Xu, Yue Xu. *What to Remember, What to Reveal: Privacy-Aware Memory for Conversational Agents* (2026), [arXiv:2608.16551](https://arxiv.org/abs/2608.16551). Original implementation and its license are maintained by the SP-Mem authors. This repository contains independent adapter code; it does not vendor the upstream source.
-
-Hermes interface: [provider developer guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/developer-guide/memory-provider-plugin.md).
+The design is inspired by the separation of searchable and sensitive values in
+[SP-Mem](https://github.com/Jensassss/SP-Mem), described in
+[What to Remember, What to Reveal](https://arxiv.org/abs/2608.16551).
+No SP-Mem source code or model artifacts are required or bundled.

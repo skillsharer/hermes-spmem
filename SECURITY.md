@@ -1,18 +1,35 @@
 # Security policy
 
-## Research preview
+This is an experimental data-minimizing engine, not a hardened secrets store.
 
-Only use synthetic or non-sensitive data. This adapter does not provide a security boundary or guarantee anonymization. Report vulnerabilities privately through GitHub's private vulnerability reporting if enabled; otherwise open an issue asking for a private contact without including sensitive details.
+## Trust boundaries
 
-## Threat model
+- Core runtime uses SQLite and the Python standard library. There is no network
+  client, telemetry route, endpoint configuration, or automatic download.
+- Optional GGUF inference loads a user-supplied local file in-process. The
+  native library, model files, operating system, and any custom model
+  implementation must be trusted. This project does not provide an OS sandbox.
+- Raw turns and drafts are transient within the API; the caller can still
+  record them, and process memory, swap, or crash dumps may retain them.
+- Explicit approval and screening gate writes. Detection covers common patterns
+  only; unknown secrets, indirect identifiers, confidential facts and prompt
+  injections may pass. No automatic extraction is committed.
+- SQLite stores approved text, a normalized deduplication key and optional
+  vectors in plaintext. POSIX file mode checks reduce accidental local exposure,
+  but are not encryption. A trusted private parent directory is required.
+- Separate database files separate profiles logically, not cryptographically.
+- `secure_delete` and row deletion are best effort; they cannot guarantee
+  physical erasure from filesystems, disk media or backups.
+- Retrieval returns untrusted data. Calling apps must prevent unwanted
+  disclosure when using remote models or tools.
 
-The adapter reduces accidental long-term retention from the provider's own memory path. It trusts the installed Hermes runtime, the upstream SP-Mem Python checkout, the operating system, the local chat and embedding services, and the Qdrant administrator. It does not defend against an adversarial host or compromised local services. Its input screen and extraction prompt are heuristics, not security enforcement. The Qdrant collection can contain private facts, injections and potentially invertible embeddings. Collection names and scope filters are not access control.
+## Before production
 
-Raw completed turn text passes through process memory and stdin and into the local SP-Mem model. No tool history is intentionally forwarded. Upstream history/mapping SQLite is in-memory and the worker exits after each call; swap, core dumps, model logs, vector storage and filesystem snapshots may still retain information. The worker has the same OS identity as Hermes and is not sandboxed. Hermes' native session store and tools are outside the adapter. Never hand a credential to an agent to test this plugin; use synthetic canaries.
+Test with synthetic canaries, perform adversarial leakage and utility evaluation,
+run real GGUF integration under OS-enforced egress denial, and audit the host
+application's logging and storage. Use encrypted volumes and restricted OS
+identities if handling sensitive material. Establish actual user consent at the
+application layer. Do not rely on the approval boolean as an authentication
+mechanism.
 
-## Before a production release
-
-- Run real end-to-end integration tests against pinned Hermes/SP-Mem versions and local services.
-- Evaluate leakage and utility with an adversarial benchmark, including indirect identifiers, private source text, and multilingual data.
-- Address native session retention, service logs, memory deletion and authenticated storage isolation.
-- Add independently enforced data classification and sandboxing; review all upstream network routes and dependencies.
+Report suspected issues privately without sharing real sensitive contents.

@@ -1,4 +1,4 @@
-name: Adapter tests
+name: Memory engine tests
 on: [push, pull_request]
 permissions:
   contents: read
