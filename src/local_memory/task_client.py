@@ -48,6 +48,7 @@ def _token_file(env):
 class TaskClient:
     def __init__(self, transport, token, home, write_namespace=None, capture=False):
         self._transport, self._token = transport, token
+        self.bound_profile = False
         self.home, self.write_namespace, self.capture = home, write_namespace, capture
 
     @classmethod
@@ -82,10 +83,12 @@ class TaskClient:
                 raise ValueError("Invalid separate service identity or endpoint")
             def transport(payload):
                 return request(endpoint, payload, expected_uid=owner)
-        return cls(transport, _token_file(env), home, scope, capture == "1")
+        client = cls(transport, _token_file(env), home, scope, capture == "1")
+        client.bound_profile = True
+        return client
 
     def call(self, action, **args):
-        if not self._token or action not in {"lease_status", "search", "read", "propose", "deliver", "use_credential"} or {"action", "token"} & args.keys():
+        if not self._token or action not in {"lease_status", "release_lease", "search", "read", "propose", "deliver", "use_credential"} or {"action", "token"} & args.keys():
             raise TaskUnavailable("Secure memory unavailable")
         try:
             response = self._transport({"action": action, **args, "token": self._token})
@@ -95,14 +98,17 @@ class TaskClient:
         except Exception:
             raise TaskUnavailable("Secure memory request denied or unavailable") from None
 
-    def check(self):
+    def permissions(self):
         grant = self.call("lease_status")
         actions, scopes = set(grant["actions"]), set(grant["scopes"])
         if grant.get("credential_available") is not True:
             actions.discard("use_credential")
         if self.write_namespace and (self.write_namespace not in scopes or "propose" not in actions):
             raise TaskUnavailable("Configured proposal scope not granted")
-        return actions
+        return actions, grant.get("remaining_seconds")
+
+    def check(self):
+        return self.permissions()[0]
 
     def close(self):
         self._token = None

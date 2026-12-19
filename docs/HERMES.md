@@ -1,5 +1,7 @@
 # Native Hermes provider (experimental)
 
+For Desktop discovery, lease status and switching behavior see [Desktop connection status](DESKTOP.md).
+
 Start with the [offline demo and live connection guide](QUICKSTART.md).
 
 This package implements the public Hermes memory-provider interface. No SP-Mem,

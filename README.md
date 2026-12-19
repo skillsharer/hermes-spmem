@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.5.4 — experimental Hermes memory comparison. Runtime isolation remains unverified.**
+**v0.5.5 — experimental [Hermes Desktop readiness checks](docs/DESKTOP.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 

@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import os
 import sys
+import json
 
-from .task_client import TaskClient, profile_path
+from .task_client import profile_path
 
 
 def validate_config(config):
@@ -29,16 +30,22 @@ def check():
     with (home / "config.yaml").open(encoding="utf-8") as stream:
         validate_config(yaml.safe_load(stream))
     provider = load_memory_provider("secure_memory", register_skills=False)
-    if type(provider) is not SecureMemoryProvider or not provider.is_available():
+    if type(provider) is not SecureMemoryProvider:
         raise ValueError("Native provider failed to load")
-    client = TaskClient.from_env()
-    try:
-        client.check()
-    finally:
-        client.close()
+    status = provider.connection_status()
+    if status["state"] != "ready":
+        raise ValueError("No active grant")
+    return status
 
 
 def main():
+    if sys.argv[1:] == ["--json"]:
+        try:
+            status = check()
+        except Exception:
+            status = {"state": "unavailable", "actions": [], "remaining_seconds": 0}
+        print(json.dumps(status))
+        return 0 if status["state"] == "ready" else 1
     try:
         check()
     except Exception:

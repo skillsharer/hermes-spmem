@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import re
+import math
 import secrets
 import time
 
@@ -226,9 +227,16 @@ class Service:
                 return self._view(self.vault.insert(updated), updated)
             self.vault.replace(id_, obj)
             return self._view(id_, obj)
+        if action == "release_lease":
+            if set(req) != {"action", "token"}:
+                raise ValueError("Unexpected release arguments")
+            self._lease(uid, req, None)
+            del self.leases[req["token"]]
+            return {"released": True}
         if action == "lease_status":
             lease = self._lease(uid, req, None)
-            status = {"scopes": sorted(lease.scopes), "actions": sorted(lease.actions)}
+            status = {"scopes": sorted(lease.scopes), "actions": sorted(lease.actions),
+                      "remaining_seconds": max(0, math.ceil(lease.expires - self.clock()))}
             if lease.result_id:
                 status["result_id"] = lease.result_id
             if lease.credential_operation_id:
@@ -287,7 +295,7 @@ class Service:
         # No content, token, or query in audit. Results released only after commit.
         action = request.get("action")
         action = action if action in ("grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
-                                       "audit", "search", "read", "propose", "deliver", "lease_status", "register_credential_operation", "use_credential") else "unknown"
+                                       "audit", "search", "read", "propose", "deliver", "lease_status", "release_lease", "register_credential_operation", "use_credential") else "unknown"
         token = request.get("token")
         lease = self.leases.get(token) if isinstance(token, str) else None
         task = lease.task if lease and lease.uid == uid else None

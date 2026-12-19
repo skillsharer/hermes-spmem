@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import threading
 
 from agent.memory_provider import MemoryProvider, RecallStatus
@@ -49,8 +48,31 @@ class SecureMemoryProvider(MemoryProvider):
         return NAME
 
     def is_available(self):
-        return bool(os.environ.get("LOCAL_MEMORY_HERMES_HOME") and
-                    (os.environ.get("LOCAL_MEMORY_TOKEN_FILE") or os.environ.get("CREDENTIALS_DIRECTORY")))
+        return self.connection_status()["state"] == "ready"
+
+    def connection_status(self):
+        """Desktop discovery must not infer readiness from token-file presence."""
+        from .hermes_check import validate_config
+        client = None
+        try:
+            from hermes_constants import get_hermes_home
+            from hermes_cli.config import load_config
+            client = self._new_client()
+            if profile_path(get_hermes_home()) != client.home:
+                raise ValueError("Wrong profile")
+            validate_config(load_config())
+            actions, seconds = client.permissions()
+            allowed = actions & {"search", "read", "use_credential"}
+            if client.write_namespace and "propose" in actions:
+                allowed.add("propose")
+            if not allowed or type(seconds) is not int or not 1 <= seconds <= 3600:
+                raise ValueError("No current grant")
+            return {"state": "ready", "actions": sorted(allowed), "remaining_seconds": seconds}
+        except Exception:
+            return {"state": "unavailable", "actions": [], "remaining_seconds": 0}
+        finally:
+            if client:
+                client.close()
 
     def unavailable_reason(self):
         return "An isolated task profile and local lease credential are required."
@@ -70,6 +92,13 @@ class SecureMemoryProvider(MemoryProvider):
                 if (not session_id or kwargs.get("agent_context") != "primary"
                         or kwargs.get("resumed") or profile_path(kwargs.get("hermes_home")) != client.home):
                     raise ValueError("Fresh primary task profile required")
+                if client.bound_profile:
+                    from hermes_cli.config import load_config
+                    from hermes_constants import get_hermes_home
+                    from .hermes_check import validate_config
+                    if profile_path(get_hermes_home()) != client.home:
+                        raise ValueError("Wrong profile")
+                    validate_config(load_config())
                 self._actions = client.check()
                 self._client, self._session = client, session_id
             except Exception:
@@ -77,8 +106,31 @@ class SecureMemoryProvider(MemoryProvider):
                     client.close()
                 LOG.warning("Secure memory initialization denied; memory provider disabled")
 
+    def _release(self):
+        try:
+            if self._client:
+                self._client.call("release_lease")
+        except Exception:
+            LOG.warning("Lease release unconfirmed. Owner revocation or expiry required.")
+        finally:
+            self.shutdown()
+
+    def _profile_active(self):
+        if not self._client:
+            return False
+        if not self._client.bound_profile:
+            return True
+        try:
+            from hermes_constants import get_hermes_home
+            if profile_path(get_hermes_home()) == self._client.home:
+                return True
+        except Exception:
+            pass
+        self._release()
+        return False
+
     def _active(self, session_id):
-        return self._client is not None and bool(session_id) and session_id == self._session
+        return self._profile_active() and bool(session_id) and session_id == self._session
 
     def prefetch(self, query, *, session_id=""):
         with self._lock:
@@ -108,8 +160,14 @@ class SecureMemoryProvider(MemoryProvider):
         with self._lock:
             # Hermes registers routing names BEFORE initialize(), then collects
             # schemas again for the active agent. Register all names initially.
-            if self._started and not self._client:
-                return []
+            if self._started:
+                if not self._profile_active():
+                    return []
+                try:
+                    self._actions.intersection_update(self._client.check())
+                except Exception:
+                    self.shutdown()
+                    return []
             result = []
             if not self._started or "search" in self._actions:
                 result.append(_schema("secure_memory_search", "Search granted active reference records.",
@@ -130,7 +188,7 @@ class SecureMemoryProvider(MemoryProvider):
     def handle_tool_call(self, tool_name, args, **kwargs):
         with self._lock:
             try:
-                if not self._client or profile_path(kwargs.get("hermes_home")) != self._client.home:
+                if not self._profile_active() or profile_path(kwargs.get("hermes_home")) != self._client.home:
                     raise ValueError("Profile mismatch")
                 if kwargs.get("session_id", self._session) != self._session or not isinstance(args, dict):
                     raise ValueError("Session mismatch")
@@ -177,7 +235,7 @@ class SecureMemoryProvider(MemoryProvider):
     def on_session_switch(self, new_session_id, *, parent_session_id="", reset=False, rewound=False, **kwargs):
         with self._lock:
             if reset or rewound or new_session_id != self._session:
-                self.shutdown()
+                self._release()
 
     def shutdown(self):
         with self._lock:

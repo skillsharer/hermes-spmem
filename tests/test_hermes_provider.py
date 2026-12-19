@@ -200,3 +200,68 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(self.tool("use_credential",{}),{"ok":True,"result":{"status":"accepted"}})
         self.assertFalse(self.tool("use_credential",{})["ok"])
         self.service.credential_transport.assert_called_once()
+
+class DesktopTests(unittest.TestCase):
+    setUp = ProviderTests.setUp
+    owner = ProviderTests.owner
+    transport = ProviderTests.transport
+    put = ProviderTests.put
+    start = ProviderTests.start
+
+    def status(self, home=None, native=False):
+        from local_memory.hermes_runtime import config_for
+        config = config_for("test", 8000, [])
+        config["memory"]["memory_enabled"] = native
+        modules = {"hermes_constants": types.SimpleNamespace(get_hermes_home=lambda: home or self.home),
+                   "hermes_cli.config": types.SimpleNamespace(load_config=lambda: config)}
+        with patch.dict(sys.modules, modules), patch.object(self.provider, "_new_client",
+                side_effect=lambda: TaskClient(self.transport, self.token, self.home)):
+            return self.provider.connection_status()
+
+    def test_scoped_discovery(self):
+        self.assertEqual(self.status(), {"state":"ready", "actions":["read","search"], "remaining_seconds":20})
+        self.assertEqual(self.status(self.home / "other")["state"], "unavailable")
+        self.assertEqual(self.status(native=True)["state"], "unavailable")
+        self.assertEqual(self.status()["state"], "ready")
+        self.clock += 20
+        self.assertEqual(self.status(), {"state":"unavailable", "actions":[], "remaining_seconds":0})
+
+    def test_profile_change_releases_even_copied_lease(self):
+        self.start()
+        self.client.bound_profile = True
+        with patch.dict(sys.modules, {"hermes_constants": types.SimpleNamespace(
+                get_hermes_home=lambda: self.home / "other")}):
+            self.assertEqual(self.provider.prefetch("matching", session_id="session"), "")
+        self.assertEqual(self.status()["state"], "unavailable")
+        self.assertNotIn(self.token, self.service.leases)
+
+    def test_release_is_identity_bound(self):
+        req = {"action":"release_lease","token":self.token}
+        with self.assertRaises(PermissionError):
+            self.service.execute(1002, req)
+        with self.assertRaises(ValueError):
+            self.service.execute(1001, dict(req, target_token=self.token))
+        self.start()
+        self.provider.on_session_switch("new")
+        with self.assertRaises(PermissionError):
+            self.service.execute(1001, dict(req, action="lease_status"))
+
+    def test_expired_schemas_disappear(self):
+        self.start()
+        self.clock += 21
+        self.assertEqual(self.provider.get_tool_schemas(), [])
+
+    def test_release_outage_closes_locally(self):
+        self.start()
+        with patch.object(self.client, "_transport", side_effect=OSError("private")):
+            self.provider.on_session_switch("new")
+        self.assertEqual(self.provider.get_tool_schemas(), [])
+        self.assertIn(self.token, self.service.leases)
+        self.clock += 20
+        self.assertEqual(self.status()["state"], "unavailable")
+
+    def test_last_fraction_of_lease(self):
+        self.clock += 19.5
+        self.assertEqual(self.status()["remaining_seconds"], 1)
+        self.clock += 0.5
+        self.assertEqual(self.status()["state"], "unavailable")
