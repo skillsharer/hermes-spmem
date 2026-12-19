@@ -39,6 +39,17 @@ with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as conn:
 try: Path('/etc/probe').write_text('must fail')
 except OSError: pass
 else: raise AssertionError('root writable')
+from local_memory.hermes_runtime import verify_boundary, prepare_profile, config_for
+import sqlite3
+verify_boundary()
+profile=prepare_profile(Path('/work'),config_for('local-model',8000,[]))
+with sqlite3.connect(profile/'state.db') as db:
+    db.execute('create table messages(content text)')
+    db.execute('insert into messages values (?)',('synthetic native session canary',))
+(profile/'SOUL.md').write_text('synthetic native soul canary')
+(profile/'logs').mkdir()
+(profile/'logs'/'agent.log').write_text('synthetic native log canary')
+Path('/var/tmp/task-canary').write_text('synthetic temp canary')
 Path('/work/probe').write_text('ephemeral')
 token=Path(os.environ['LOCAL_MEMORY_TOKEN_FILE']).read_text()
 def read(id):
@@ -76,6 +87,10 @@ def main():
         rc=backend.run(uid=61001,task="probe",scopes=["alpha"],actions=["read"],ttl=30,
                        command=["/usr/local/bin/python","-I","-c",PROBE,*ids])
         assert rc==0,f"Isolated probe failed (exit {rc})"
+        rc=backend.run(uid=61001,task="fresh-profile",scopes=["alpha"],actions=["read"],ttl=30,
+                       command=["/usr/local/bin/python","-I","-c",
+                           "from pathlib import Path; assert not Path('/work/profile-home').exists(); assert not Path('/var/tmp/task-canary').exists()"])
+        assert rc==0,f"Native profile cleanup failed (exit {rc})"
         rc=backend.run(uid=61001,task="deadline",scopes=["alpha"],actions=["read"],ttl=3,
                        command=["/usr/local/bin/python","-I","-c","import time; time.sleep(60)"])
         assert rc==124,f"Watchdog failed (exit {rc})"

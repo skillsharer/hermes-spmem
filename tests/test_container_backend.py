@@ -15,6 +15,7 @@ def service_info():
             "Config":{"User":f"{OWNER_UID}:{OWNER_UID}", "Labels":{LABEL:WORKSPACE,ROLE:"service"}},
             "HostConfig":{"NetworkMode":"none","ReadonlyRootfs":True,"Privileged":False,
                           "CapDrop":["ALL"],"CapAdd":None,"Binds":None,"Devices":[],
+                          "Memory":8*1024**3,"MemorySwap":8*1024**3,
                           "PortBindings":None,"PidMode":"","IpcMode":"private",
                           "LogConfig":{"Type":"none"},"SecurityOpt":["no-new-privileges=true"]},
             "Mounts":[{"Type":"volume","Name":WORKSPACE+"-vault","Destination":"/vault","RW":True},
@@ -33,7 +34,7 @@ class ContainerTests(unittest.TestCase):
         args = task_args(WORKSPACE,IMAGE,"probe-task",61001,30,["/usr/local/bin/python","-c","pass"])
         for flag in ("--network=none","--ipc=private","--cgroupns=private","--read-only","--cap-drop=ALL",
                      "--security-opt=no-new-privileges=true","--pull=never","--log-driver=none",
-                     "--cap-add=SETUID","--cap-add=SETGID"):
+                     "--cap-add=SETUID","--cap-add=SETGID","--memory-swap=8g"):
             self.assertIn(flag,args)
         self.assertIn("type=volume,source=probe-ipc,target=/run/local-memory,volume-nocopy,readonly",args)
         self.assertFalse(any("probe-vault" in arg or "docker.sock" in arg for arg in args))
@@ -56,7 +57,7 @@ class ContainerTests(unittest.TestCase):
         validate_service(service_info(),WORKSPACE,IMAGE)
         for key,value in (("NetworkMode","host"),("Privileged",True),("ReadonlyRootfs",False),
                           ("CapAdd",["SYS_ADMIN"]),("PidMode","host"),("UsernsMode","host"),
-                          ("Binds",["/:/host"]),("SecurityOpt",["no-new-privileges=true","seccomp=unconfined"])):
+                          ("Binds",["/:/host"]),("MemorySwap",-1),("SecurityOpt",["no-new-privileges=true","seccomp=unconfined"])):
             info=service_info();info["HostConfig"][key]=value
             with self.subTest(key=key),self.assertRaises(PermissionError):
                 validate_service(info,WORKSPACE,IMAGE)

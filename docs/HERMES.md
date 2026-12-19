@@ -10,6 +10,8 @@ Relevant upstream contracts: [provider](https://github.com/NousResearch/hermes-a
 [manager](https://github.com/NousResearch/hermes-agent/blob/59ddb5483fa01671593b8ecaf3583566c0d1aa0a/agent/memory_manager.py).
 Compatibility with other revisions is not asserted.
 
+For the next-stage disposable task bootstrap see [protected runtime v0.5.1](PROTECTED_RUNTIME.md).
+
 ## Synthetic test setup
 
 1. Install this package into the **same Python environment** as the pinned Hermes,

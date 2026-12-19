@@ -78,3 +78,22 @@ peak RSS 151040 KiB (includes scrypt). Run concurrently with the regression
 suite; not a controlled latency comparison or provider end-to-end benchmark.
 The full Hermes session, memory footprint relative to stock/hardened Hermes,
 native persistence, inference egress and platform isolation remain unmeasured.
+
+## v0.5.1 protected runtime verification
+
+Linux development environment, Python 3.12.16; 48 of 52 tests passed, four
+skipped (three native Windows tests and one Unix socket EPERM). Ten new tests
+cover mount-layout rejection, fresh profile and explicit config, ambient
+environment removal, owner-authored exact assets, denial of secret/cross-scope/
+revoked/wrong-kind records, no activation of agent-authored native instructions,
+skill path traversal rejection and mocked native CLI handoff. The ordinary
+development environment also refused an actual invocation of the protected
+runner (exit 1) before creating /work/profile-home. Existing provider tests
+still used the fetched pinned upstream MemoryProvider class.
+
+The real container probe adds native-shaped synthetic SQLite, SOUL.md, log and
+temp writes plus a fresh-task absence check. Docker is unavailable locally;
+the probe, true Hermes persistence, local LLM run, full output/canary scan,
+platform/guest swap behavior and CI are **not verified** here. No new
+latency or RSS comparison is claimed because core storage/retrieval is
+unchanged and this runtime has not been run with a real model.

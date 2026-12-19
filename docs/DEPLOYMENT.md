@@ -25,15 +25,16 @@ of scope. Until the sandbox probe passes on your machine, do not claim isolation
 - The bearer token is passed via systemd LoadCredential, not environment values,
   command arguments, or LLM input. It is readable by the task, hence not itself
   protected against a compromised task. The service additionally verifies UID.
-- Rootfs read-only, /work ephemeral tmpfs, private tmp/dev/network, AF_UNIX only,
+- Rootfs read-only, /work, /tmp and /var/tmp ephemeral tmpfs, private dev/network, AF_UNIX only,
   no capabilities/namespace creation, no new privileges, bounded runtime,
   process count and RAM. Task output is not forwarded to terminal/journal;
   exit status only. No host model endpoint or internet access. This is a
   protected batch task prototype, not an interactive Hermes runtime yet.
 - Leases revoked at task completion or normal error/interrupt; stop the unit's
   entire cgroup. Abrupt launcher loss may leave a unit until RuntimeMaxSec and a
-  token until lease expiry. No plaintext persistent output intended; tmpfs and
-  process RAM can still swap. Disable swap/dumps or use encrypted swap/storage.
+  token until lease expiry. Task MemorySwapMax=0 and LimitCORE=0 are requested;
+  verify actual cgroup enforcement. Host/guest hibernation, dumps and memory
+  exposure remain possible; use encrypted storage and disable host swap/dumps.
 
 ## Example provisioning (trusted administrator, disposable VM only)
 

@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.5.0 — research prototype, native Hermes provider milestone (not production-ready; isolation gate open).**
+**v0.5.1 — research prototype, disposable Hermes runtime milestone (not production-ready; isolation gate open).**
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It
@@ -35,7 +35,9 @@ flowchart TD
 ```
 
 **Native Hermes memory provider implemented.** See [integration guide](docs/HERMES.md).
-Native Hermes file, transcript and export paths are not yet protected by it;
+Optional [protected runtime](docs/PROTECTED_RUNTIME.md) creates a disposable
+RAM-backed native profile, with explicitly selected owner-authored SOUL and
+skills. Native files are plaintext during the task and not retained; actual
 full isolated Hermes execution remains an open release gate. See [roadmap](docs/ROADMAP.md), [threat model](SECURITY.md),
 [benchmark protocol](benchmarks/README.md), and
 [Hermes comparison agent description](benchmarks/HERMES_AGENT.md).

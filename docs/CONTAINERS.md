@@ -52,8 +52,10 @@ Network none isolates external networking but allows private loopback sockets;
 it does not prohibit all IPv4 socket creation. This is different from the
 Linux systemd backend's AF_UNIX-only restriction. Resource caps are fixed
 (2 CPUs, 8 GiB, 128 processes, /work 256 MiB); no model download, GPU or
-persistent task output support yet. RAM/tmpfs may swap; use encrypted host and
-guest storage and disable/limit dumps and swap. No claim of production-grade
+persistent task output support yet. Memory-swap equals memory limit (no task
+swap requested), core dumps disabled, and the protected runner checks cgroup v2
+swap limit. Host/guest hibernation and dumps remain outside that guarantee; use
+encrypted host and guest storage and disable/limit dumps and swap. No claim of production-grade
 security or resistance to kernel/engine escape.
 
 ## Synthetic quick start
@@ -95,8 +97,8 @@ local-memory-container --endpoint "$endpoint" --workspace demo --image "$image" 
 Exit status only; no task stdout retained. Separate UID per concurrent task,
 range 61001..65000. On Windows PowerShell use the same CLI flags and quote
 the Python command appropriately. For actual workflows build trusted image with
-tools/models already provided. Native Hermes integration (including an approved
-output path and local inference backend) is future work, not switched on here.
+tools/models already provided. See [protected Hermes runtime](PROTECTED_RUNTIME.md) for experimental one-shot
+integration; live model and output path validation remain open.
 
 Stop service with Ctrl-C; restart with the same pinned image and workspace.
 Service lock excludes concurrent offline maintenance. Stale socket recovery

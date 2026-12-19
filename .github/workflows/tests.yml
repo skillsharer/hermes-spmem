@@ -76,6 +76,6 @@ jobs:
       - run: python -c "from agent.memory_provider import MemoryProvider; from importlib.metadata import entry_points; ep = next(e for e in entry_points(group='hermes_agent.memory_providers') if e.name == 'secure_memory'); assert isinstance(ep.load()(), MemoryProvider)"
         env:
           PYTHONPATH: upstream-hermes
-      - run: python -m unittest discover -s tests -p test_hermes_provider.py -v
+      - run: python -m unittest discover -s tests -p 'test_hermes_*.py' -v
         env:
           PYTHONPATH: upstream-hermes

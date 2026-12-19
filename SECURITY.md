@@ -98,3 +98,15 @@ failure; native memory must be explicitly disabled. Hermes session DB, native
 skills/SOUL.md, logs, exports, models and tools are outside this boundary.
 Use synthetic data and a fresh disposable isolated profile. No credential-use
 broker or full Hermes runtime validation has been completed. See docs/HERMES.md.
+
+## Disposable native profile (v0.5.1)
+The optional runner requires a restricted Linux task with a read-only root,
+explicit tmpfs paths, private loopback and cgroup v2 no-swap limit. It does
+not replace the sandbox or encrypt Hermes' native SQLite while running. The
+existing launcher tears down the entire task. Explicit owner-authored
+assets are materialized only for the lifetime of that task. No native session
+archive/resume or automatic file synchronization; optional inactive evidence
+proposals remain the only automatic durable turn capture. The kernel guard,
+actual Hermes loop, inference server and native persistence canary coverage
+must be validated on the target engine before real data. See
+[PROTECTED_RUNTIME.md](docs/PROTECTED_RUNTIME.md).

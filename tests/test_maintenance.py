@@ -122,7 +122,7 @@ class LauncherTests(unittest.TestCase):
         for value in ["PrivateNetwork=yes","RestrictAddressFamilies=AF_UNIX","NoNewPrivileges=yes",
                       "ProtectSystem=strict","CapabilityBoundingSet=","KillMode=control-group",
                       "RuntimeMaxSec=30s","StandardOutput=null","RootDirectory=/opt/task-root",
-                      "LoadCredential=memory-token:/run/token","--expand-environment=no"]:
+                      "LoadCredential=memory-token:/run/token","--expand-environment=no","MemorySwapMax=0","LimitCORE=0"]:
             self.assertIn(value,args)
         self.assertEqual(args[-4:], ["--","/usr/bin/python3","-c","print(1)"])
         with self.assertRaises(ValueError):

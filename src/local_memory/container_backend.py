@@ -54,7 +54,7 @@ def common(name, image, *, role, user, mounts):
     args = ["run", "--rm", "--pull=never", "--name", name,
             "--label", f"{ROLE}={role}", "--network=none", "--ipc=private", "--cgroupns=private",
             "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges=true",
-            "--log-driver=none", "--pids-limit=128", "--memory=8g", "--cpus=2",
+            "--log-driver=none", "--pids-limit=128", "--memory=8g", "--memory-swap=8g", "--cpus=2",
             "--ulimit", "core=0:0", "--user", user,
             "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777"]
     for mount in mounts:
@@ -74,6 +74,7 @@ def task_args(workspace, image, name, uid, ttl, command):
     return args + ["--label", f"{LABEL}={workspace}", "--label", f"org.local-memory.uid={uid}",
                    "--interactive", "--cap-add=SETUID", "--cap-add=SETGID",
                    "--tmpfs", "/work:rw,nosuid,nodev,noexec,size=256m,mode=1777",
+                   "--tmpfs", "/var/tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777",
                    "--entrypoint", PYTHON, image, "-I", "-m", "local_memory.container_worker",
                    "watchdog", str(uid), str(ttl), *command]
 
@@ -102,6 +103,7 @@ def validate_service(info, workspace, image):
         or config["User"] != f"{OWNER_UID}:{OWNER_UID}"
         or host["NetworkMode"] != "none" or host["ReadonlyRootfs"] is not True
         or host["Privileged"] or set(host.get("CapDrop") or []) != {"ALL"}
+        or host.get("Memory") != 8*1024**3 or host.get("MemorySwap") != 8*1024**3
         or host.get("CapAdd") or host.get("Binds") or host.get("Devices")
         or host.get("DeviceRequests") or host.get("PortBindings")
         or host.get("PidMode") not in ("", "private") or host.get("IpcMode") != "private"

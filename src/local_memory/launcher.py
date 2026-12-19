@@ -65,8 +65,11 @@ def task_unit(*, unit, uid, gid, rootfs, socket_path, credential_path, ttl, comm
         f"User={uid}", f"Group={gid}", f"RootDirectory={rootfs}",
         f"BindReadOnlyPaths={socket_path}:{SOCKET_IN_TASK}",
         f"LoadCredential=memory-token:{credential_path}",
-        "WorkingDirectory=/work", "TemporaryFileSystem=/work:rw,nosuid,nodev,mode=1777,size=256M",
-        "ProtectSystem=strict", "PrivateTmp=yes", "PrivateDevices=yes",
+        "WorkingDirectory=/work",
+        "TemporaryFileSystem=/work:rw,nosuid,nodev,noexec,mode=1777,size=256M "
+        "/tmp:rw,nosuid,nodev,noexec,mode=1777,size=64M /var/tmp:rw,nosuid,nodev,noexec,mode=1777,size=64M",
+        "ProtectSystem=strict", "PrivateTmp=no", "PrivateDevices=yes",
+        "MemorySwapMax=0", "LimitCORE=0",
         "PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX",
         "NoNewPrivileges=yes", "CapabilityBoundingSet=", "AmbientCapabilities=",
         "RestrictNamespaces=yes", "RestrictSUIDSGID=yes", "ProtectKernelTunables=yes",
