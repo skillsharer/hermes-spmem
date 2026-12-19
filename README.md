@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.3.0 — research prototype, milestone 1 (not production-ready).**
+**v0.4.0 — research prototype, deployment milestone (not production-ready; isolation gate open).**
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It
@@ -20,6 +20,8 @@ or call memory/embedding APIs. The repository name is retained for now.
   not implemented. Released ordinary records can still be leaked by an agent.
 - Owner can inspect, review, edit and revoke records. Edits retain revoked prior
   revisions; encrypted audit entries record outcomes and returned record IDs.
+- Offline verified encrypted backup/restore, full vault-key rotation, exact document import as inactive proposals, and exclusive maintenance locking.
+- Optional trusted systemd launcher with dedicated UID, separate rootfs, temporary task workspace and network restriction. Actual systemd enforcement remains unverified in this environment. See [deployment guide](docs/DEPLOYMENT.md).
 - No remote endpoints, telemetry, embeddings, model downloads or LLM requirement
   in this runtime. Installation may download Python dependencies.
 
@@ -91,11 +93,17 @@ Agent actions require a capability: `search(query,limit?)`, `read(id)`,
 Facts are evidence, not policy. Owner-approved skill/document authority is
 explicit metadata, not protection against instructions embedded in model input.
 
+## Deployment and recovery
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md) for administrator setup, sandbox probe,
+backup, restore, verification, key rotation and explicit document import.
+The v0.3 vault schema is unchanged; stop the service before upgrading and
+verify a backup first. No automatic native Hermes migration.
+
 ## Migration and attribution
 The old v0.2.0 API is intentionally incompatible. Its source is retained in
 Git commit e92accfdf008d68fe74db855f5c40de6c2eae592. No existing database,
-Hermes memory, skill or session is migrated or removed. Import/export and
-verification are future work. Do not copy real data into this prototype yet.
+Hermes memory, skill or session is automatically migrated or removed. Explicit
+owner UTF-8 import and encrypted backup/restore are available. Do not copy real data into this prototype yet.
 
 Research influences and comparison projects: [SP-Mem](https://github.com/Jensassss/SP-Mem),
 [Compartment](https://github.com/MaxFreedomPollard/Compartment),

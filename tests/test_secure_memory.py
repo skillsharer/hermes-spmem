@@ -89,6 +89,15 @@ class SecurityTests(unittest.TestCase):
         self.call(OWNER, "revoke_lease", target_token=token)
         self.denied("read", token=token, id=item["id"])
 
+    def test_one_active_lease_per_identity(self):
+        first = self.grant()
+        with self.assertRaises(PermissionError):
+            self.grant(scopes=("beta",))
+        distinct = self.grant(scopes=("beta",), uid=AGENT+1)
+        self.assertNotEqual(first, distinct)
+        self.call(OWNER, "revoke_lease", target_token=first)
+        self.assertNotEqual(first, self.grant(scopes=("beta",)))
+
     def test_agent_cannot_self_promote_or_spoof_origin(self):
         token = self.grant()
         proposed = self.call(AGENT, "propose", token=token, namespace="alpha", kind="skill",

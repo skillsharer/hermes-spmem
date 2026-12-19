@@ -9,9 +9,11 @@ import struct
 import getpass
 import argparse
 import sys
+import warnings
 
 from .service import Service
 from .vault import Vault
+from .maintenance import backup, restore, import_document, vault_lock
 
 MAX_REQUEST = 512_000
 MAX_RESPONSE = 16_000_000
@@ -81,6 +83,12 @@ def request(path, payload):
     return json.loads(response)
 
 
+def prompt_password(prompt):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        return getpass.getpass(prompt)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Experimental local secure memory")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -89,6 +97,17 @@ def main():
     serve.add_argument("--socket", type=Path, required=True)
     call = sub.add_parser("call")
     call.add_argument("--socket", type=Path, required=True)
+    for name in ("verify", "rotate", "import"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("--db", type=Path, required=True)
+        if name == "import":
+            cmd.add_argument("--file", type=Path, required=True)
+            cmd.add_argument("--namespace", required=True)
+            cmd.add_argument("--kind", required=True)
+    for name in ("backup", "restore"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("--source", type=Path, required=True)
+        cmd.add_argument("--destination", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "call":
         try:
@@ -102,14 +121,32 @@ def main():
     try:
         if os.getuid() == 0:
             raise PermissionError("Never run as root")
-        password = getpass.getpass("Vault passphrase: ")
-        with Vault(args.db, password) as vault:
-            del password
-            with Server(args.socket, Service(vault, os.getuid())) as server:
-                server.serve_forever()
+        password = prompt_password("Vault passphrase: ")
+        if args.command in {"backup", "restore"}:
+            operation = backup if args.command == "backup" else restore
+            result = operation(args.source, args.destination, password)
+            print(json.dumps({"ok": True, **result}))
+        else:
+            with vault_lock(args.db), Vault(args.db, password, existing=args.command != "serve") as vault:
+                del password
+                if args.command == "serve":
+                    with Server(args.socket, Service(vault, os.getuid())) as server:
+                        server.serve_forever()
+                elif args.command == "verify":
+                    print(json.dumps({"ok": True, **vault.verify()}))
+                elif args.command == "rotate":
+                    new_password = prompt_password("New passphrase: ")
+                    if new_password != prompt_password("Confirm new passphrase: "):
+                        raise ValueError("Passphrases do not match")
+                    vault.rotate(new_password)
+                    del new_password
+                    print(json.dumps({"ok": True, **vault.verify()}))
+                else:
+                    id_ = import_document(vault, args.file, args.namespace, args.kind)
+                    print(json.dumps({"ok": True, "id": id_, "status": "proposed"}))
     except KeyboardInterrupt:
         return 0
     except Exception:
-        print("Vault/service initialization failed", file=sys.stderr)
+        print("Vault operation failed (no existing destination overwritten)", file=sys.stderr)
         return 1
     return 0

@@ -8,11 +8,19 @@ repository name until the maintainer renames it.
 | Version | Scope | Gate before moving forward |
 |---|---|---|
 | 0.3.0 foundation | Encrypted exact-value records, independent local Linux IPC, UID-bound task leases, review/authority, owner editing, audit, synthetic benchmark | Wrong key/tamper rejection, zero unauthorized reads in test cases, no plaintext canaries, deterministic benign recall; report limits |
-| 0.4.0 deployment | Trusted launcher and dedicated service identity, isolated whole task process, separate concurrent task identities, OS-level egress restriction, lifecycle, verified import/backup/restore, key rotation; evaluate SQLCipher vs encrypted-row backend | Real two-UID adversarial tests, restricted filesystem/network probes, restart/recovery, canary scans including logs and backups; macOS feasibility only after Linux |
+| 0.4.0 deployment (implemented prototype, runtime gate open) | Trusted launcher and dedicated service identity, isolated whole task process, separate concurrent task identities, OS-level egress restriction, lifecycle, verified import/backup/restore, key rotation; evaluate SQLCipher vs encrypted-row backend | Real two-UID adversarial tests, restricted filesystem/network probes, restart/recovery, canary scans including logs and backups; macOS feasibility only after Linux |
 | 0.5.0 native Hermes | Minimal provider plugin (not SP-Mem adapter), pinned upstream commit, mediate prefetch/search/turn proposal, native memory off where appropriate, protect SOUL/skills/session DB/history/logs and export routes; credential use through existing narrowly scoped Hermes broker; no general secrets tool | Real Hermes runs with isolated process and local LLM; no bypass via terminal, session search, native files, export or broker; secret use without raw disclosure |
 | 0.6.0 integrity + owner UX | Trusted ingress identity and conservative lineage, confidentiality inheritance, version-specific revocation, owner review and editing in native Hermes Desktop, separate admin auth; optional FTS/semantic retrieval if measured | Poisoning persistence/activation/repair tests; provenance cannot be self-promoted; GUI/CLI parity and no persistent plaintext copies; evaluate indexing quality |
 | 0.7.0 evaluation | Repeatable stock/hardened/plugin/overlap baseline, ablations (encryption, scope, review individually), independent security review, performance tuning based on profiles | Publish raw synthetic runs, configs, pinned revisions, hardware, failures, confidence intervals, no cherry picking |
 | 1.0 | Stable APIs, documented deployment, upgrade/recovery, supported platforms, threat model checked against real setup | Community review, release checklist, no unresolved high-severity issues within declared threat model |
+
+## v0.4 status
+Offline maintenance, one lease per UID, systemd launcher and probe scripts are
+implemented. Local unit and recovery benchmarks pass, but local execution
+blocks Unix sockets and has no running systemd manager. The genuine distinct
+UID CI probe and manual sandbox probe are release gates, not claimed passes.
+SQLCipher comparison remains an explicit unmeasured tradeoff, not a completed
+head-to-head benchmark. Complete these gates before trusting production data.
 
 ## Research design decisions
 - Compartment already offers encrypted local memory, review/ACL-related features

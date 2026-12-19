@@ -20,3 +20,18 @@ socket creation (EPERM). CI requires the real socket test rather than allowing
 that skip. Policy tests supply simulated distinct UIDs. No proof of OS isolation
 or overall Hermes superiority. Tests ran using preinstalled cryptography and
 PYTHONPATH=src; uv lock could not resolve offline, so no lockfile is claimed.
+
+## v0.4.0 development measurements
+Same environment and Python as above, single synthetic run. Core (1,000 records,
+100 queries): recall@1 100/100, unauthorized direct reads 0/100, plaintext
+canaries 0/1000, p50 9.65 ms, p95 12.26 ms, unlock 555 ms, 708608 bytes,
+peak RSS 151040 KiB. No meaningful statistical regression conclusion.
+
+Recovery benchmark (1,000 synthetic records, independently of core):
+backup 649.18 ms, restore 301.26 ms, full DEK rotation 326.65 ms, backup 221184
+bytes, 1,000 verified restored/rotated records, 0 of 3 database files with
+plaintext canary. Timings are single local observations.
+
+Unit suite: 19 passed, 1 skipped (Unix socket EPERM). Real UID probe and systemd
+sandbox probe added but not executed locally (no root, no running systemd
+manager). Neither real host isolation nor Hermes comparison has been verified.

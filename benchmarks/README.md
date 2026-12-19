@@ -15,6 +15,12 @@ in-process, no network/LLM/IPC/real multi-UID deployment. This is a smoke
 benchmark, not a proof of semantic retrieval quality or security. Peak RSS is
 not steady-state agent RAM. Compare identical hardware and fixture sizes.
 
+## Runnable v0.4 offline recovery benchmark
+
+`uv run python benchmarks/recovery.py --records 1000` measures backup, verified restore,
+full data-key rotation and synthetic plaintext canary checks. No systemd task
+execution or real-world restore time guarantee.
+
 ## Planned end-to-end Hermes protocol (not yet run)
 Use [agent description](HERMES_AGENT.md). External harness with local model,
 locked fixture, fresh profiles, pinned software, identical tasks and fair

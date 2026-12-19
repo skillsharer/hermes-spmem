@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.3.0
+# Threat model and limitations — v0.4.0
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -15,10 +15,12 @@ data until deployment, recovery and external review milestones are complete.
   of previously valid ciphertext. No claim of whole-file integrity.
 - Linux AF_UNIX/SO_PEERCRED authenticates the connecting UID. The trusted owner
   UID has full access; the task must run under a different, restricted UID.
-  Bearer tokens are in service memory only, bound to UID and exact namespace/
+  The service keeps bearer tokens in memory; the launcher passes a copy using
+  a root-private runtime credential file and systemd LoadCredential. Tokens
+  are bound to UID and exact namespace/
   action, expire using monotonic time and disappear on restart. A process with
   the same agent UID and token can use it. Separate UIDs/workspaces per concurrent
-  mutually untrusted tasks are a deployment requirement. Root/admin, sudo,
+  mutually untrusted tasks are a deployment requirement. One live lease per UID. Root/admin, sudo,
   ptrace and writable service code/config are outside the protection boundary.
 - Agent cannot read secret or evidence records even with a valid scope. No
   credential-use broker exists yet; do not make a generic raw secret read tool.
@@ -32,12 +34,24 @@ data until deployment, recovery and external review milestones are complete.
   Responses, queries, audit, storage and request limits need further review for
   side channels, resource abuse and denial of service.
 
+- Offline backup includes encrypted authenticated inventory; restore validates
+  all objects and refuses overwrite. Rotation changes the data key and
+  passphrase transactionally. Entire valid snapshot replay remains possible.
+  CLI locks are cooperative; direct API callers are trusted.
+- Explicit UTF-8 imports preserve exact content and source hash as inactive
+  evidence; original files remain untouched and may be plaintext.
+- Optional systemd >=255 launcher requests a separate root filesystem, UID,
+  no network socket families other than AF_UNIX, ephemeral workspace and
+  cgroup limits. Root administrator and rootfs supply chain must be trusted.
+  No verified full sandbox execution here; do not infer enforcement from
+  command construction tests. See [deployment guide](docs/DEPLOYMENT.md).
+
 ## Explicit non-goals / remaining work
 A compromised running host/root can access RAM, change code or intercept owner
 input. A compromised authorized agent can retain, transmit or transform
-already disclosed data. There is no OS sandbox, egress denial, remote-model
-protection, local model integration, credential broker, secure erasure, key
-rotation, tested backup/restore or OS keychain. Memory and swap/crash dumps can
+already disclosed data. There is no verified end-to-end sandbox or egress denial, remote-model
+protection, local model integration, credential broker, secure erasure or OS
+keychain. Old keys can still decrypt retained backups or disk remnants. Memory and swap/crash dumps can
 contain plaintext; terminal/client output and native Hermes logs remain outside
 the service. Operating system ACLs/encrypted disk and locked-down identities
 are required, not automatically installed. No MAC or Windows support yet.
@@ -46,7 +60,12 @@ bounded and have per-read timeout, not a global rate or resource quota.
 Audit records are encrypted but not append-only against the owner or host.
 Successful operations and audit are committed before release; malformed requests,
 internal failures and OS-level bypass attempts are not comprehensively audited.
-No external penetration test, OS multi-user deployment test or formal proof.
+No external penetration test, verified OS multi-user deployment test or formal proof.
+Real UID probe is required in CI; systemd VM probe is a manual gate. The
+launcher uses a fixed 8 GiB cgroup memory limit and disposable task output;
+model serving and persistent encrypted task workspaces are future work. A killed
+launcher may leave root-only runtime token files until reboot; expiry bounds
+future valid requests. Operator must check stopped units before reusing a UID.
 Report suspected security issues privately using synthetic examples.
 
 References: [cryptography AEAD](https://cryptography.io/en/latest/hazmat/primitives/aead/),

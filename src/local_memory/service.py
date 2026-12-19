@@ -90,6 +90,8 @@ class Service:
                     raise ValueError("Invalid lease")
                 # Remove expired capabilities; never persist bearer tokens.
                 self.leases = {k: v for k, v in self.leases.items() if v.expires > self.clock()}
+                if any(lease.uid == target for lease in self.leases.values()):
+                    raise PermissionError("Task identity already leased")
                 if len(self.leases) >= 1024:
                     raise ValueError("Lease limit")
                 token = secrets.token_urlsafe(32)
@@ -171,16 +173,19 @@ class Service:
         action = request.get("action")
         action = action if action in ("grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
                                        "audit", "search", "read", "propose") else "unknown"
+        token = request.get("token")
+        lease = self.leases.get(token) if isinstance(token, str) else None
+        task = lease.task if lease and lease.uid == uid else None
         try:
             with self.vault.db:
                 result = self._dispatch(uid, request)
                 ids = ([item["id"] for item in result] if isinstance(result, list) else
                        [result["id"]] if isinstance(result, dict) and "id" in result else [])
                 self.vault.insert({"type": "audit", "action": action, "uid": uid,
-                                   "outcome": "allow", "ids": ids, "time": time.time()})
+                                   "outcome": "allow", "ids": ids, "task": task, "time": time.time()})
             return result
         except (PermissionError, ValueError):
             with self.vault.db:
                 self.vault.insert({"type": "audit", "action": action, "uid": uid,
-                                   "outcome": "deny", "time": time.time()})
+                                   "outcome": "deny", "task": task, "time": time.time()})
             raise

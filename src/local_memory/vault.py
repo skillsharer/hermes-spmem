@@ -1,6 +1,7 @@
 """Encrypted record persistence. Only the trusted service opens this vault."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,12 +26,14 @@ class Vault:
     A random DEK is wrapped by a scrypt-derived KEK. No plaintext fallback.
     A trusted, non-writable parent path is a deployment prerequisite.
     """
-    def __init__(self, path: Path, password: str):
+    def __init__(self, path: Path, password: str, *, existing: bool = False, allow_backup: bool = False):
         path = Path(path).absolute()
         private_directory(path.parent)
         if not isinstance(password, str) or len(password) < 16:
             raise ValueError("Use a strong passphrase of at least 16 characters")
         fresh = False
+        if existing and not path.exists():
+            raise FileNotFoundError("Vault does not exist")
         try:
             fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
@@ -59,6 +62,8 @@ class Vault:
             else:
                 if self.db.execute("PRAGMA user_version").fetchone()[0] != 3:
                     raise ValueError("Unsupported vault; no automatic migration")
+                if not allow_backup and self.db.execute("SELECT 1 FROM sqlite_master WHERE name='backup_manifest'").fetchone():
+                    raise ValueError("Restore verified backup before opening")
                 salt, wrapped = self.db.execute("SELECT salt, wrapped FROM header").fetchone()
                 if len(salt) != 16 or len(wrapped) != 60:
                     raise ValueError("Invalid vault header")
@@ -72,10 +77,10 @@ class Vault:
     def _derive(password: str, salt: bytes) -> bytes:
         return Scrypt(salt=salt, length=32, n=2**17, r=8, p=1).derive(password.encode())
 
-    def _seal(self, id_: str, obj: dict) -> bytes:
+    def _seal(self, id_: str, obj: dict, *, cipher=None) -> bytes:
         nonce = os.urandom(12)
         plain = json.dumps(obj, ensure_ascii=False, allow_nan=False).encode()
-        return nonce + self.cipher.encrypt(nonce, plain, ("local-memory:v1:" + id_).encode())
+        return nonce + (cipher or self.cipher).encrypt(nonce, plain, ("local-memory:v1:" + id_).encode())
 
     def _open(self, id_: str, blob: bytes) -> dict:
         return json.loads(self.cipher.decrypt(blob[:12], blob[12:], ("local-memory:v1:" + id_).encode()))
@@ -96,6 +101,38 @@ class Vault:
     def objects(self):
         for id_, blob in self.db.execute("SELECT id,payload FROM objects"):
             yield id_, self._open(id_, blob)
+
+    def verify(self) -> dict:
+        if self.db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+            raise ValueError("SQLite integrity check failed")
+        digest = hashlib.sha256()
+        count = 0
+        for id_, blob in self.db.execute("SELECT id,payload FROM objects ORDER BY id"):
+            obj = self._open(id_, blob)
+            if not isinstance(obj, dict) or obj.get("type") not in {"record", "audit"}:
+                raise ValueError("Invalid encrypted object")
+            digest.update(id_.encode() + len(blob).to_bytes(8, "big") + blob)
+            count += 1
+        return {"count": count, "sha256": digest.hexdigest()}
+
+    def rotate(self, new_password: str) -> None:
+        """Offline full DEK rotation in one SQLite transaction."""
+        if not isinstance(new_password, str) or len(new_password) < 16:
+            raise ValueError("Use a strong passphrase of at least 16 characters")
+        self.verify()
+        key, salt, nonce = os.urandom(32), os.urandom(16), os.urandom(12)
+        new_cipher = AESGCM(key)
+        wrapped = nonce + AESGCM(self._derive(new_password, salt)).encrypt(nonce, key, b"local-memory:v1:dek")
+        with self.db:
+            # Fetch ciphertext, not decrypted corpus. Verify each new blob before commit.
+            for id_, blob in self.db.execute("SELECT id,payload FROM objects").fetchall():
+                obj = self._open(id_, blob)
+                replacement = self._seal(id_, obj, cipher=new_cipher)
+                if json.loads(new_cipher.decrypt(replacement[:12], replacement[12:], ("local-memory:v1:" + id_).encode())) != obj:
+                    raise ValueError("Rotation verification failed")
+                self.db.execute("UPDATE objects SET payload=? WHERE id=?", (replacement, id_))
+            self.db.execute("UPDATE header SET salt=?, wrapped=?", (salt, wrapped))
+        self.cipher = new_cipher
 
     def close(self):
         self.db.close()
