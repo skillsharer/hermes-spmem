@@ -136,3 +136,9 @@ The local run used upstream MemoryStore loading, threat scanning and formatting 
 Linux x86_64, CPython 3.12.16, cryptography 51.0.1, uv 0.13.15. One synthetic core run with 100 records and 50 queries returned 50/50 targets at rank one, denied 50/50 unauthorized attempts and found zero plaintext canaries in the vault. Median search time was 1.23 ms and p95 was 1.62 ms. This measures the in-process service on this host. It does not measure Desktop latency, model quality or OS isolation.
 
 The locked suite passed 93 tests with five skipped. Adding the pinned Hermes interface and stream emitter source yielded 94 passed and four skipped. This environment prohibits Unix sockets and lacks Windows APIs.
+
+## v0.7.2 trial and Desktop checks
+
+The locked Linux suite with the pinned Hermes provider interface and stream emitter ran 105 tests. 101 passed, one Unix socket and three Windows tests were skipped. The offline provider demo scanned two files with zero marker hits and no skipped files. Positive controls detected planted markers in a SQLite WAL, the checkpointed database, Markdown, logs and a duplicate lease file.
+
+The Electron installer from NousResearch/hermes-agent revision 87b101dfb77b7a0f86988d13dcf565eebff32af4 detected both plugin components in a disposable local Git fixture. The installed Desktop module matched the reviewed file byte for byte. Two React tests passed under jsdom with a simulated SDK host. These checks do not verify a remote GitHub clone, Python agent installation, interactive Electron window, container isolation or live model session.

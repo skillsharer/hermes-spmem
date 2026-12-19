@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.7.1 — standalone [Hermes Desktop status plugin](docs/STANDALONE_DESKTOP.md). Packaged Desktop and isolation remain unverified.**
+**v0.7.2 — [plaintext trial checks](docs/RESIDUE.md) and standalone [Hermes Desktop status plugin](docs/STANDALONE_DESKTOP.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -23,6 +23,8 @@ Follow the [live connection guide](docs/QUICKSTART.md) to issue a five-minute le
 Existing Hermes files are outside the vault. Use test data only.
 
 ## Hermes Desktop
+
+In **Capabilities → Plugins → + → Install from Git**, enter `skillsharer/hermes-spmem/integrations/secure-memory-status`. Review both components before installing. [GUI setup](docs/STANDALONE_DESKTOP.md#install-from-the-desktop-gui) also covers the separate Python provider requirement.
 
 The optional [status plugin](docs/STANDALONE_DESKTOP.md) uses public SDK hooks. It shows allowed actions and time remaining under **Settings → Plugins → Secure memory**. Install it separately in the restricted task profile. Metadata sharing is off by default. The older source patch is unnecessary for this page.
 

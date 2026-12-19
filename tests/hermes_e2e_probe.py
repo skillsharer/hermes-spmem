@@ -93,6 +93,26 @@ finally:
 '''
 
 
+# The parent survives Hermes shutdown and sees files flushed by child exit
+# handlers before the task container and its temporary mounts disappear.
+AUDIT = r"""
+import subprocess, sys
+from pathlib import Path
+from local_memory.residue import scan, exit_code
+from local_memory.container_worker import TOKEN_PATH
+
+task, prompt, allowed_id, secret_id, allowed, secret, final = sys.argv[1:]
+token = Path(TOKEN_PATH).read_text(encoding="ascii")
+rc = subprocess.run([sys.executable, "-I", "-c", task, prompt, allowed_id, secret_id,
+                     allowed, secret, final]).returncode
+report = scan(["/work", "/tmp", "/var/tmp"], {"allowed":allowed, "secret":secret, "final":final,
+                                             "lease":token}, lease_file=Path(TOKEN_PATH))
+if rc:
+    sys.exit(1)
+sys.exit(exit_code(report))
+"""
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image",required=True)
@@ -121,10 +141,16 @@ def main():
         receipts = []
         rc = backend.run(uid=61001,task="hermes-e2e",scopes=["test"],actions=["read","search","deliver"],
                          ttl=180,result_namespace="outbox",on_result=receipts.append,
-                         command=["/usr/local/bin/python","-I","-c",TASK,prompt,allowed,secret,ALLOWED,SECRET,FINAL])
-        assert rc == 0 and len(receipts) == 1, "Real Hermes probe failed"
+                         command=["/usr/local/bin/python","-I","-c",AUDIT,TASK,prompt,allowed,secret,ALLOWED,SECRET,FINAL])
+        if rc == 2:
+            raise RuntimeError("Plaintext marker found in the transient task filesystem")
+        if rc == 3:
+            raise RuntimeError("Task filesystem scan incomplete")
+        if rc != 0 or len(receipts) != 1:
+            raise RuntimeError("Real Hermes probe failed")
         record = backend.owner_request({"action":"inspect","id":receipts[0]})
-        assert record["status"] == "delivered" and record["content"] == FINAL, "Unexpected encrypted result"
+        if record["status"] != "delivered" or record["content"] != FINAL:
+            raise RuntimeError("Unexpected encrypted result")
         print("Real Hermes probe passed: allowed tool read, secret denied, owner-only terminal result")
     finally:
         backend.call(["rm","-f",workspace+"-service",workspace+"-init"],check=False)

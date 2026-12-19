@@ -62,6 +62,8 @@ Enter the lease at the hidden prompt. Expect `Hermes provider and live lease ver
 
 Repeat the command without `--check-only` and enter the same unexpired token. Ask **“Use secure_memory_search to find Orchid. What retry policy does it use?”** Expect bounded retries. Exit chat and stop the service with Ctrl+C to invalidate its leases. Remove only the disposable directory you created after stopping the server. Your existing Hermes data remains unchanged and unencrypted by this trial.
 
+See [the plaintext trial](RESIDUE.md) to check what remains in the temporary workspace when chat exits.
+
 ## Privacy limits
 
 The launcher selects secure_memory, disables native memory, user profile and recall spill, and requests the memory toolset. A temporary profile can contain plaintext and the lease file. Cleanup runs on normal exit and can fail after a crash. This is a convenience launcher with no OS sandbox or enforced network block. Check the model server's own logging and forwarding settings. A model can repeat anything it receives. Use [protected runtime](PROTECTED_RUNTIME.md) for isolation experiments and [provider details](HERMES.md) for manual configuration.

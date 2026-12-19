@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.7.1
+# Threat model and limitations — v0.7.2
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.

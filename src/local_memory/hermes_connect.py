@@ -15,6 +15,7 @@ from .hermes_check import validate_config
 from .hermes_runtime import config_for
 from .ipc import prompt_password
 from .platform_security import private_directory, create_private_file, private_file, privileged
+from . import residue
 from .service import Service
 from .task_client import TaskClient
 from .vault import Vault
@@ -52,9 +53,9 @@ def demo(root):
     profile = create_profile(root, "synthetic", 8000)
     with Vault(root / "private" / "demo.db", secrets.token_urlsafe(32)) as vault:
         service = Service(vault, 1000)
-        for scope, kind, value in [("demo", "fact", "Orchid uses bounded retries"),
-                                   ("other", "fact", "Orchid hidden scope"),
-                                   ("demo", "secret", "Orchid hidden key")]:
+        for scope, kind, value in [("demo", "fact", f"Orchid uses bounded retries {residue.ALLOWED}"),
+                                   ("other", "fact", f"Orchid hidden scope {residue.HIDDEN}"),
+                                   ("demo", "secret", f"Orchid hidden key {residue.SECRET}")]:
             service.execute(1000, dict(action="put", namespace=scope, kind=kind, content=value))
         grant = service.execute(1000, dict(action="grant", uid=1001, task="demo", scopes=["demo"],
                                            actions=["search"], ttl=60))
@@ -71,7 +72,7 @@ def demo(root):
             provider.initialize("demo", hermes_home=str(profile), agent_context="primary")
             reply = json.loads(provider.handle_tool_call("secure_memory_search", {"query":"Orchid"},
                                                          hermes_home=str(profile)))
-            if not reply["ok"] or [r["content"] for r in reply["result"]] != ["Orchid uses bounded retries"]:
+            if not reply["ok"] or [r["content"] for r in reply["result"]] != [f"Orchid uses bounded retries {residue.ALLOWED}"]:
                 raise RuntimeError("Unexpected recall")
             service.execute(1000, dict(action="revoke_lease", target_token=grant["token"]))
             denied = json.loads(provider.handle_tool_call("secure_memory_search", {"query":"Orchid"},
@@ -80,6 +81,10 @@ def demo(root):
                 raise RuntimeError("Revocation check failed")
         finally:
             provider.shutdown()
+    report = residue.scan([root], {**residue.MARKERS, "lease": grant["token"]})
+    print(json.dumps({"residue": report}, sort_keys=True))
+    if residue.exit_code(report):
+        return residue.exit_code(report)
     print("PASS: secure_memory discovered. One allowed fact, no hidden records. Revocation enforced.")
     print("Synthetic in-process test only. No live IPC, Hermes agent session or model was used.")
     return 0
@@ -105,21 +110,36 @@ def connect(root, args):
         write_private(path, prompt_password("Short-lived task lease (hidden): "))
     env["LOCAL_MEMORY_TOKEN_FILE"] = str(path)
     # Verify the actual OS peer and lease before importing the Hermes CLI.
+    auditing = getattr(args, "audit_trial", False)
     client = TaskClient.from_env(env)
     try:
         if not {"search","read"} & client.check():
             raise PermissionError("This trial requires read or search")
+        if auditing:
+            from .task_client import _token_file
+            rows = client.call("search", query=residue.QUERY, limit=5)
+            if (len(rows) != 1 or residue.ALLOWED not in rows[0]["content"]
+                    or any(v in rows[0]["content"] for v in (residue.HIDDEN, residue.SECRET))):
+                raise PermissionError("Unexpected audit fixture")
+            markers = {**residue.MARKERS, "lease": _token_file(env)}
+
     finally:
         client.close()
     # Fresh interpreter so all Hermes imports resolve the temporary profile.
     code = "from local_memory.hermes_check import check; check()"
-    if subprocess.run([sys.executable, "-I", "-c", code], env=env, cwd=root).returncode:
-        raise RuntimeError("Hermes preflight failed")
-    print("Hermes provider and live lease verified.", flush=True)
-    if args.check_only:
-        return 0
-    return subprocess.run([sys.executable, "-I", "-m", "hermes_cli.main", "chat",
-                           "--toolsets", "memory"], env=env, cwd=root).returncode
+    try:
+        if subprocess.run([sys.executable, "-I", "-c", code], env=env, cwd=root).returncode:
+            raise RuntimeError("Hermes preflight failed")
+        print("Hermes provider and live lease verified.", flush=True)
+        if args.check_only:
+            return 0
+        code = subprocess.run([sys.executable, "-I", "-m", "hermes_cli.main", "chat",
+                               "--toolsets", "memory"], env=env, cwd=root).returncode
+    finally:
+        if auditing:
+            report = residue.scan([root], markers, lease_file=None if args.token_file else path)
+            print(json.dumps({"residue": report}, sort_keys=True))
+    return code or (residue.exit_code(report) if auditing else 0)
 
 
 def main():
@@ -130,7 +150,10 @@ def main():
     live.add_argument("--model", required=True)
     live.add_argument("--port", type=int, default=8000)
     live.add_argument("--token-file", type=Path)
-    live.add_argument("--check-only", action="store_true")
+    mode = live.add_mutually_exclusive_group()
+    mode.add_argument("--check-only", action="store_true")
+    mode.add_argument("--audit-trial", action="store_true",
+                      help="Require the synthetic OrchidAudit fixture and scan the temporary tree after chat")
     if os.name == "nt":
         live.add_argument("--pipe", required=True)
         live.add_argument("--owner-sid", required=True)

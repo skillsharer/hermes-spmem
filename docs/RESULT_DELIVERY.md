@@ -100,7 +100,7 @@ inference for this protected runtime.
   pinned Hermes in a trusted prebuilt local image and a deterministic synthetic
   OpenAI-compatible private-loopback server (no LLM/API). It requests a
   permitted and a forbidden record through actual Hermes memory tools and
-  checks the committed result. This probe has NOT run in the current
+  checks the committed result. A parent process also [checks transient files](RESIDUE.md) after Hermes exits and before container removal. This probe has NOT run in the current
   environment; model quality, full Hermes integration and host isolation are
   still release gates. The synthetic server's test canaries are intentionally
   passed as test arguments; never repeat that with real secret values.

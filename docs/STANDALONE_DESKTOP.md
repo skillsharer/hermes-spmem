@@ -2,7 +2,25 @@
 
 Version 0.7.0 adds a standalone, read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
 
-## Install
+## Install from the Desktop GUI
+
+The standalone plugin has two parts. Its Desktop component draws the page and its agent component answers the status request. The encrypted memory provider is a separate Python dependency. A successful GUI install does not provision a vault, choose the provider or create a lease.
+
+1. Complete steps 1 and 2 below for the restricted task profile. Use the native Desktop app connected to that gateway.
+2. Open **Capabilities → Plugins**. Select **+ (Install from Git)**. Use the repository field and paste this exact value.
+
+   ```text
+   skillsharer/hermes-spmem/integrations/secure-memory-status
+   ```
+
+3. Choose **Review repository**. Under **Advanced**, pin the full 40-character commit you reviewed. For a known checkout, `git rev-parse HEAD` prints it. Confirm the reviewed revision and that the installer detects both **Agent** and **Desktop**. Stop if the repository, permissions or components differ. The app needs Git access to the repository. Never paste a repository token into this field.
+4. Install and enable both components. Complete steps 4 and 5 below to enable status reporting and open the page. Skip the CLI installation in step 3.
+
+The native Electron resolver interprets the slash after the repository as a subdirectory. Do not paste the CLI's hash shorthand into this field. The root repository contains the Python project and no top-level plugin manifest. A catalog listing is unnecessary for Git installation.
+
+The [installer test](../tests/desktop_install_probe.cjs) uses upstream Electron code to parse the exact source string, inspect both components and install the reviewed Desktop code from a disposable local Git repository. This tests the Desktop installer independently of a remote clone, agent-side installation and an interactive Electron window.
+
+## Provider setup and CLI alternative
 
 1. Use the same task profile and Python environment as your Hermes gateway. From a reviewed checkout of this repository, install the memory provider and confirm offline discovery.
 
@@ -16,7 +34,7 @@ Version 0.7.0 adds a standalone, read-only status page. It uses the public Deskt
 3. From this provider repository in a POSIX shell or PowerShell, install the plugin subdirectory at the same reviewed commit. This step contacts GitHub and may check the Hermes catalog. It requires access to the repository. This is a custom plugin outside the catalog.
 
    ```sh
-   hermes plugins install "skillsharer/hermes-spmem#integrations/secure-memory-status" --ref "$(git rev-parse HEAD)"
+   hermes plugins install "skillsharer/hermes-spmem/integrations/secure-memory-status" --ref "$(git rev-parse HEAD)"
    hermes plugins enable secure-memory-status
    ```
 

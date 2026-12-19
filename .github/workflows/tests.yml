@@ -150,6 +150,11 @@ jobs:
           node-version: '26.15.1'
       - name: Run standalone Desktop contract
         run: node --experimental-vm-modules tests/status_plugin.mjs
+      - name: Exercise Electron Git inspection and Desktop installation on a local fixture
+        run: |
+          npm install --prefix "$RUNNER_TEMP/installer" --ignore-scripts --no-audit --no-fund esbuild@0.28.2 js-yaml@4.1.1
+          "$RUNNER_TEMP/installer/node_modules/.bin/esbuild" upstream-hermes/apps/desktop/electron/desktop-plugin-install.ts --bundle --platform=node --external:js-yaml --outfile="$RUNNER_TEMP/installer/installer.cjs"
+          node tests/desktop_install_probe.cjs "$RUNNER_TEMP/installer/installer.cjs"
       - name: Test standalone and patched Memory settings
         working-directory: upstream-hermes
         env:
