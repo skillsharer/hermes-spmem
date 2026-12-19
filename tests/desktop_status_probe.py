@@ -18,10 +18,17 @@ def probe(root):
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     from local_memory.hermes_provider import SecureMemoryProvider
 
-    def expect(state):
+    def expect(state, access=False):
         rows = [r for r in _discover_memory_provider_statuses() if r["name"] == "secure_memory"]
         if len(rows) != 1 or rows[0]["status"] != state:
             raise RuntimeError(f"Expected Desktop status {state}")
+        snapshot = rows[0].get("secure_access")
+        if access:
+            if (not snapshot or set(snapshot) != {"actions", "remaining_seconds"}
+                    or snapshot["actions"] != ["read"] or not 1 <= snapshot["remaining_seconds"] <= 120):
+                raise RuntimeError("Unexpected Desktop permission snapshot")
+        elif snapshot is not None:
+            raise RuntimeError("Unexpected permission disclosure")
 
     with Vault(root / "private" / "test.db", secrets.token_urlsafe(32)) as vault:
         service = Service(vault, 1000)
@@ -34,7 +41,10 @@ def probe(root):
             return TaskClient(request, grant["token"], home)
 
         with patch.object(SecureMemoryProvider, "_new_client", side_effect=client):
+            os.environ.pop("LOCAL_MEMORY_DESKTOP_STATUS", None)
             expect("ready")
+            os.environ["LOCAL_MEMORY_DESKTOP_STATUS"] = "1"
+            expect("ready", access=True)
             other = root / "other"
             other.mkdir()
             token = set_hermes_home_override(other)
@@ -42,7 +52,7 @@ def probe(root):
                 expect("unavailable")
             finally:
                 reset_hermes_home_override(token)
-            expect("ready")
+            expect("ready", access=True)
             service.execute(1000, {"action":"revoke_lease", "target_token":grant["token"]})
             expect("unavailable")
     print("Desktop backend recognized active, mismatched and revoked profiles.")

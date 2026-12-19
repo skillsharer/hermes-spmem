@@ -1,4 +1,4 @@
-# Threat model and limitations — v0.6.1
+# Threat model and limitations — v0.6.2
 
 Research prototype only. Do not use production credentials or real sensitive
 data until deployment, recovery and external review milestones are complete.
@@ -130,3 +130,7 @@ The [editor](docs/OWNER_EDITOR.md) requires the existing vault passphrase and OS
 The existing service authorizes owner RPC by kernel identity. The editor checks that the socket peer UID or pipe owner SID matches its own account. The service rejects task principals for editor_info and editor_list. The latter returns only supported record metadata. The owner CLI still has broader access. The passphrase check gates the editor locally using the existing vault header through a read-only SQLite connection. **Any process running as the service owner can already use the owner API without that prompt.** Isolate the task OS account and desktop. Never forward the endpoint or run Hermes as owner.
 
 The service instance identifier detects restarts. It grants no access. Matching OS identities remain trusted. Selected records and edits travel as plaintext over local IPC. General-purpose owner actions remain available to owner processes. Review checks the displayed status again during the service transaction. An active lease can access newly approved or updated records in its granted namespace immediately. Locking this window leaves other clients and leases running.
+
+## Optional Desktop patch
+
+LOCAL_MEMORY_DESKTOP_STATUS=1 opts the patched backend into sharing action names and lease lifetime through the existing profile-scoped memory status route. All authorized consumers of that route may see this metadata, including web clients. Leave it unset on shared gateways. Renderer state is advisory. Owner authentication stays separate. Never run the agent under the trusted owner identity.

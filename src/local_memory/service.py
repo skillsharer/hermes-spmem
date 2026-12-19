@@ -256,7 +256,13 @@ class Service:
             if lease.result_id:
                 status["result_id"] = lease.result_id
             if lease.credential_operation_id:
-                status["credential_available"] = not lease.credential_used
+                available = not lease.credential_used and self.credential_transport is not None
+                if available:
+                    try:
+                        self._credential_operation(lease.credential_operation_id)
+                    except (ValueError, PermissionError):
+                        available = False
+                status["credential_available"] = available
             return status
         if action not in {"search", "read", "propose", "deliver"}:
             raise PermissionError("Denied")

@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.6.1 — experimental [live and offline owner editor](docs/OWNER_EDITOR.md). Packaged Desktop and isolation remain unverified.**
+**v0.6.2 — experimental [Hermes Desktop settings patch](integrations/hermes-desktop/README.md). Packaged Desktop and isolation remain unverified.**
 
 See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 

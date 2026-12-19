@@ -1,0 +1,246 @@
+diff --git a/apps/desktop/src/app/settings/memory/memory-layers.test.tsx b/apps/desktop/src/app/settings/memory/memory-layers.test.tsx
+index c041e7b..7808790 100644
+--- a/apps/desktop/src/app/settings/memory/memory-layers.test.tsx
++++ b/apps/desktop/src/app/settings/memory/memory-layers.test.tsx
+@@ -171,3 +171,55 @@ describe('memory layers', () => {
+     expect(screen.queryByText('Selected memory provider')).toBeNull()
+   })
+ })
++
++describe('secure memory access', () => {
++  function granted(): MemoryStatusResponse {
++    const next = status('secure_memory')
++    next.providers.push({
++      name: 'secure_memory',
++      description: '',
++      available: true,
++      configured: true,
++      status: 'ready',
++      secure_access: { actions: ['read', 'search'], remaining_seconds: 45 }
++    })
++    return next
++  }
++
++  it('only shows access for the saved provider and clears the snapshot on refresh', async () => {
++    vi.mocked(getMemoryStatus).mockResolvedValueOnce(granted())
++    render(<MemoryLayersPanel provider="secure_memory" />)
++    const panel = await screen.findByTestId('secure-memory-access')
++    expect(panel.textContent).toContain('Read records · Search')
++    expect(panel.textContent).toContain('45s left')
++    vi.mocked(getMemoryStatus).mockResolvedValueOnce(status('secure_memory'))
++    fireEvent.click(within(panel).getByRole('button', { name: 'Refresh access' }))
++    await screen.findByText(/No verified permission details/)
++    expect(screen.queryByText(/45s left/)).toBeNull()
++  })
++
++  it('clears permissions at expiry without polling', async () => {
++    vi.useFakeTimers()
++    try {
++      vi.mocked(getMemoryStatus).mockResolvedValueOnce(granted())
++      render(<MemoryLayersPanel provider="secure_memory" />)
++      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
++      expect(screen.getByText(/45s left/)).toBeTruthy()
++      await act(async () => { await vi.advanceTimersByTimeAsync(45000) })
++      expect(screen.queryByText(/45s left/)).toBeNull()
++      expect(screen.getByText(/No verified permission details/)).toBeTruthy()
++    } finally {
++      vi.useRealTimers()
++    }
++  })
++
++  it('discards the previous profile while the next request is pending', async () => {
++    vi.mocked(getMemoryStatus).mockResolvedValueOnce(granted()).mockResolvedValueOnce(status(''))
++    const view = render(<MemoryLayersPanel profile="orchid" provider="secure_memory" />)
++    await screen.findByTestId('secure-memory-access')
++    view.rerender(<MemoryLayersPanel profile="iris" provider="secure_memory" />)
++    expect(screen.queryByTestId('secure-memory-access')).toBeNull()
++    await screen.findByText('Active memory provider')
++    expect(screen.queryByTestId('secure-memory-access')).toBeNull()
++  })
++})
+diff --git a/apps/desktop/src/app/settings/memory/memory-layers.tsx b/apps/desktop/src/app/settings/memory/memory-layers.tsx
+index 4cae259..4c0de5c 100644
+--- a/apps/desktop/src/app/settings/memory/memory-layers.tsx
++++ b/apps/desktop/src/app/settings/memory/memory-layers.tsx
+@@ -183,16 +183,60 @@ export function MemoryLayersSlot({ sectionId, subpage, ...panel }: MemoryLayersS
+ export function MemoryLayersPanel({ builtin, profile: requestedProfile, provider }: MemoryLayersPanelProps) {
+   const profile = useSettingsRequestScope(requestedProfile)
+   const revision = useStore($memoryStatusRevision)
++  return (
++    <ScopedMemoryPanel
++      key={JSON.stringify([profile, revision])}
++      builtin={builtin}
++      profile={profile}
++      provider={provider}
++    />
++  )
++}
++
++const accessLabels = {
++  read: 'Read records',
++  search: 'Search',
++  propose: 'Propose for review',
++  use_credential: 'Run one credential check'
++}
++
++function ScopedMemoryPanel({
++  builtin,
++  profile,
++  provider
++}: Omit<MemoryLayersPanelProps, 'profile'> & { profile: Parameters<typeof getMemoryStatus>[0] }) {
+   const [status, setStatus] = useState<MemoryStatusResponse | null>(null)
+   const [failed, setFailed] = useState(false)
+   const [attempt, setAttempt] = useState(0)
+ 
+   useEffect(() => {
+     let cancelled = false
++    let timer: ReturnType<typeof setTimeout> | undefined
++    const started = Date.now()
++    setStatus(null)
++    setFailed(false)
+ 
+     getMemoryStatus(profile)
+       .then(next => {
+         if (!cancelled) {
++          const row = next.active === 'secure_memory' ? next.providers.find(p => p.name === next.active) : undefined
++          if (row?.status === 'ready' && row.secure_access) {
++            const remaining = row.secure_access.remaining_seconds * 1000 - (Date.now() - started)
++            const clearAccess = () => {
++              if (cancelled) return
++              setStatus({
++                ...next,
++                providers: next.providers.map(p =>
++                  p === row ? { ...p, status: 'unavailable', available: false, secure_access: undefined } : p
++                )
++              })
++            }
++            if (!(remaining > 0 && remaining <= 3600000)) {
++              clearAccess()
++              return
++            }
++            timer = setTimeout(clearAccess, remaining)
++          }
+           setStatus(next)
+           setFailed(false)
+         }
+@@ -206,16 +250,54 @@ export function MemoryLayersPanel({ builtin, profile: requestedProfile, provider
+ 
+     return () => {
+       cancelled = true
++      clearTimeout(timer)
+     }
+-  }, [attempt, profile, revision])
++  }, [attempt, profile])
++
++  const secure = status?.active === 'secure_memory'
++  const row = secure ? status.providers.find(p => p.name === 'secure_memory') : undefined
++  const access = row?.status === 'ready' ? row.secure_access : undefined
++  const refresh = () => setAttempt(n => n + 1)
+ 
+   return (
+-    <MemoryLayersSummary
+-      builtin={builtin}
+-      onRetry={() => setAttempt(n => n + 1)}
+-      provider={provider}
+-      status={status}
+-      statusFailed={failed}
+-    />
++    <>
++      <MemoryLayersSummary
++        builtin={builtin}
++        onRetry={refresh}
++        provider={provider}
++        status={status}
++        statusFailed={failed}
++      />
++      {secure ? (
++        <SettingsCard classicClassName="grid gap-1" data-testid="secure-memory-access">
++          <ListRow
++            title="Secure memory access"
++            description={
++              access
++                ? `${access.actions.map(a => accessLabels[a]).join(' · ')}. At last check: ${access.remaining_seconds}s left.`
++                : 'No verified permission details. Check the task lease and backend settings.'
++            }
++            action={
++              <Button onClick={refresh} size="xs" type="button" variant="textStrong">
++                Refresh access
++              </Button>
++            }
++          />
++          <ListRow
++            title="Owner editor"
++            description="Open local-memory-owner in the trusted owner account. Never enter a vault passphrase in chat."
++            action={
++              <details>
++                <summary>How to open</summary>
++                <p>Use the service database and endpoint in an owner terminal.</p>
++                <code>local-memory-owner --db DB --socket SOCKET</code>
++                <p>Windows</p>
++                <code>local-memory-owner --db DB --pipe NAME</code>
++              </details>
++            }
++          />
++        </SettingsCard>
++      ) : null}
++    </>
+   )
+ }
+diff --git a/apps/desktop/src/types/hermes.ts b/apps/desktop/src/types/hermes.ts
+index 61ee1ef..79823de 100644
+--- a/apps/desktop/src/types/hermes.ts
++++ b/apps/desktop/src/types/hermes.ts
+@@ -1916,6 +1916,10 @@ export interface MemoryStatusResponse {
+     description: string
+     available: boolean
+     configured: boolean
++    secure_access?: {
++      actions: ('read' | 'search' | 'propose' | 'use_credential')[]
++      remaining_seconds: number
++    }
+     status: MemoryProviderStatus
+   }[]
+   builtin_files: { memory: number; user: number }
+diff --git a/hermes_cli/web_server_memory.py b/hermes_cli/web_server_memory.py
+index 21ff011..e72134a 100644
+--- a/hermes_cli/web_server_memory.py
++++ b/hermes_cli/web_server_memory.py
+@@ -332,6 +332,24 @@ def _memory_provider_status(row: dict[str, Any], setup: dict[str, Any], configur
+     return "ready" if row["available"] else "unavailable"
+ 
+ 
++def _secure_memory_snapshot(provider: Any) -> Optional[dict[str, Any]]:
++    """Only public capability names and a bounded lifetime may cross to the renderer."""
++    try:
++        snapshot = provider.connection_status()
++        if snapshot.get("state") != "ready":
++            return None
++        seconds = snapshot.get("remaining_seconds")
++        actions = snapshot.get("actions")
++        if type(seconds) is not int or not 1 <= seconds <= 3600 or not isinstance(actions, list):
++            return None
++        allowed = {"read", "search", "propose", "use_credential"}
++        if not actions or any(type(a) is not str or a not in allowed for a in actions):
++            return None
++        return {"actions": sorted(set(actions)), "remaining_seconds": seconds}
++    except Exception:
++        return None
++
++
+ def _discover_memory_provider_statuses() -> list[dict[str, Any]]:
+     from hermes_cli.config import load_config
+     discovered: dict[str, dict[str, Any]] = {}
+@@ -374,6 +392,13 @@ def _discover_memory_provider_statuses() -> list[dict[str, Any]]:
+             "status": _memory_provider_status(row, setup, configured, schema_fields),
+             "setup": setup,
+         })
++        if (name == active == "secure_memory" and providers[-1]["status"] == "ready"
++                and os.environ.get("LOCAL_MEMORY_DESKTOP_STATUS") == "1"):
++            snapshot = _secure_memory_snapshot(provider)
++            if snapshot is not None:
++                providers[-1]["secure_access"] = snapshot
++            else:
++                providers[-1].update(status="unavailable", available=False)
+     return providers
+ 
+ 

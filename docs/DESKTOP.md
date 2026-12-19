@@ -1,5 +1,7 @@
 # Hermes Desktop connection status
 
+Version 0.6.2 adds an optional [source patch and setup guide](../integrations/hermes-desktop/README.md) for the existing settings screen. It shows a permission snapshot and expiry for the active profile. It is not included in upstream releases.
+
 The [live owner editor](OWNER_EDITOR.md) lets the owner review proposals and edit encrypted Markdown during an active Hermes session. It runs in a separate process under the vault owner account. The Hermes renderer has no owner controls or passphrase input.
 
 Version 0.5.5 implements the provider side of Desktop readiness. The upstream app already has a memory settings panel. This change uses that panel's provider discovery path. It adds no renderer code, installation wizard, owner login or editor. A regular Desktop launch without a provisioned task lease should show the provider as unavailable if installed in its Python environment.
@@ -19,12 +21,12 @@ A failed check exits 1 with unavailable, an empty action list and zero seconds. 
 
 ## Desktop integration contract
 
-At [the pinned upstream revision](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a), the Memory settings component calls GET /api/memory. The profile-scoped route in hermes_cli/web_routers/ops.py invokes hermes_cli/web_server_memory.py. Discovery probes the installed provider's is_available(). The existing panel gets a boolean readiness signal. Action names and remaining lifetime are available only through the backend check. No local HTTP server is added.
+At [the pinned upstream revision](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a), the Memory settings component calls GET /api/memory. The profile-scoped route in hermes_cli/web_routers/ops.py invokes hermes_cli/web_server_memory.py. Discovery probes the installed provider's is_available(). The existing panel gets a boolean readiness signal. Without the patch and opt-in flag, action names and remaining lifetime are available only through the backend check. No local HTTP server is added.
 
 An unrelated settings probe cannot revoke another profile's access. An initialized provider releases its own lease on a session switch, reset or rewind, or when it detects a changed Hermes home during recall, capture, tool discovery or tool execution. The service verifies the peer and token. If transport fails the provider closes locally, and a copied token may work until owner revocation or expiry. Ordinary shutdown closes only the local client so a pending result handoff can finish. Closing a tab alone is no guarantee of revocation.
 
 ## Verification and remaining work
 
-Run `python tests/desktop_status_probe.py` with the pinned Hermes source on PYTHONPATH, Hermes dependencies, FastAPI and this package installed. This tests the upstream discovery function with an in-process service and synthetic identities. It does not drive the GUI.
+After applying the patch run `python tests/desktop_status_probe.py` with the pinned Hermes source on PYTHONPATH, Hermes dependencies, FastAPI and this package installed. This tests the upstream discovery function with an in-process service and synthetic identities. It does not drive the GUI.
 
 Before deployment, verify real packaged Desktop launches, OS identity separation, switching concurrent profiles, disabled native fallback, session persistence and logs on each OS. The provider cannot prevent independent Hermes stores or a model from retaining disclosed text. Owner editing needs separate authentication. Use synthetic data only.

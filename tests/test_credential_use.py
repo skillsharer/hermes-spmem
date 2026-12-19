@@ -73,6 +73,14 @@ class CredentialTests(unittest.TestCase):
             self.service.execute(1001,dict(action="use_credential",token=token))
         self.transport.assert_not_called()
 
+    def test_snapshot_rechecks_secret_without_use(self):
+        token = self.grant()
+        request = dict(action="lease_status", token=token)
+        self.assertTrue(self.service.execute(1001, request)["credential_available"])
+        self.owner("review", id=self.secret, decision="revoke")
+        self.assertFalse(self.service.execute(1001, request)["credential_available"])
+        self.transport.assert_not_called()
+
     def test_expired(self):
         token = self.grant()
         self.now += 10

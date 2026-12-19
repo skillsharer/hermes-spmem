@@ -104,7 +104,35 @@ jobs:
         run: python benchmarks/hermes_context.py
         env:
           PYTHONPATH: upstream-hermes
+      - name: Apply Desktop integration to pinned upstream
+        run: git -C upstream-hermes apply "$GITHUB_WORKSPACE/integrations/hermes-desktop/secure-memory.patch"
+      - name: Check opt-in permission filtering
+        run: python tests/desktop_snapshot_probe.py
+        env:
+          PYTHONPATH: upstream-hermes
       - name: Verify Desktop memory status with synthetic task transport
         run: python tests/desktop_status_probe.py
         env:
           PYTHONPATH: upstream-hermes
+  desktop-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 59ddb5483fa01671593b8ecaf3583566c0d1aa0a
+          path: upstream-hermes
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.15.1'
+      - name: Test patched Memory settings
+        working-directory: upstream-hermes
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: |
+          git apply "$GITHUB_WORKSPACE/integrations/hermes-desktop/secure-memory.patch"
+          npm install --global pnpm@12.15.0
+          pnpm install --frozen-lockfile --filter './apps/desktop...'
+          pnpm --dir apps/desktop exec vitest run src/app/settings/memory/memory-layers.test.tsx
