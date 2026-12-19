@@ -63,3 +63,18 @@ reads, zero plaintext canaries, p50 10.14 ms, p95 19.46 ms, peak RSS 151028 KiB,
 vault 700416 bytes. Single observation, not an isolation overhead benchmark
 or conclusion about regression. Measure host/guest/daemon/service/task/model
 RAM and CPU separately on each target before comparative claims.
+
+## v0.5.0 native provider contract measurements
+Linux, Python 3.12.16: 38 tests passed, 4 skipped (three Windows native tests,
+one Unix socket EPERM). Ten provider tests passed against the actual upstream
+MemoryProvider and hermes_scope source files from commit
+59ddb5483fa01671593b8ecaf3583566c0d1aa0a, using in-process synthetic service
+transport, not a running Hermes agent. The CI contract job checks the installed
+entry point against that pinned revision; actual CI results remain unverified.
+
+Core (1,000 records, 100 queries): 100/100 literal recall@1, 0/100 unauthorized
+reads, zero plaintext canaries, p50 10.69 ms, p95 15.33 ms, vault 700416 bytes,
+peak RSS 151040 KiB (includes scrypt). Run concurrently with the regression
+suite; not a controlled latency comparison or provider end-to-end benchmark.
+The full Hermes session, memory footprint relative to stock/hardened Hermes,
+native persistence, inference egress and platform isolation remain unmeasured.

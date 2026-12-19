@@ -60,3 +60,22 @@ jobs:
       - run: docker build -t local-memory-ci .
       - name: Real isolated container probe
         run: python tests/container_probe.py --image "$(docker image inspect --format '{{.Id}}' local-memory-ci)"
+  hermes-provider-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 59ddb5483fa01671593b8ecaf3583566c0d1aa0a
+          path: upstream-hermes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install .
+      - run: python -c "from agent.memory_provider import MemoryProvider; from importlib.metadata import entry_points; ep = next(e for e in entry_points(group='hermes_agent.memory_providers') if e.name == 'secure_memory'); assert isinstance(ep.load()(), MemoryProvider)"
+        env:
+          PYTHONPATH: upstream-hermes
+      - run: python -m unittest discover -s tests -p test_hermes_provider.py -v
+        env:
+          PYTHONPATH: upstream-hermes

@@ -50,7 +50,7 @@ class Service:
     def _lease(self, uid, request, action):
         token = string(request.get("token"))
         lease = self.leases.get(token)
-        if not lease or lease.uid != uid or self.clock() >= lease.expires or action not in lease.actions:
+        if not lease or lease.uid != uid or self.clock() >= lease.expires or (action is not None and action not in lease.actions):
             raise PermissionError("Denied")
         return lease
 
@@ -149,6 +149,9 @@ class Service:
                 return self._view(self.vault.insert(updated), updated)
             self.vault.replace(id_, obj)
             return self._view(id_, obj)
+        if action == "lease_status":
+            lease = self._lease(uid, req, None)
+            return {"scopes": sorted(lease.scopes), "actions": sorted(lease.actions)}
         if action not in {"search", "read", "propose"}:
             raise PermissionError("Denied")
         lease = self._lease(uid, req, action)
@@ -184,7 +187,7 @@ class Service:
         # No content, token, or query in audit. Results released only after commit.
         action = request.get("action")
         action = action if action in ("grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
-                                       "audit", "search", "read", "propose") else "unknown"
+                                       "audit", "search", "read", "propose", "lease_status") else "unknown"
         token = request.get("token")
         lease = self.leases.get(token) if isinstance(token, str) else None
         task = lease.task if lease and lease.uid == uid else None

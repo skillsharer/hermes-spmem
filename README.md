@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.4.3 — research prototype, deployment milestone (not production-ready; isolation gate open).**
+**v0.5.0 — research prototype, native Hermes provider milestone (not production-ready; isolation gate open).**
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It
@@ -34,8 +34,9 @@ flowchart TD
     P --> R[Only authorized active non-secret records]
 ```
 
-**Not integrated into Hermes yet.** The current Hermes file, transcript and tool
-paths are unaffected. See [roadmap](docs/ROADMAP.md), [threat model](SECURITY.md),
+**Native Hermes memory provider implemented.** See [integration guide](docs/HERMES.md).
+Native Hermes file, transcript and export paths are not yet protected by it;
+full isolated Hermes execution remains an open release gate. See [roadmap](docs/ROADMAP.md), [threat model](SECURITY.md),
 [benchmark protocol](benchmarks/README.md), and
 [Hermes comparison agent description](benchmarks/HERMES_AGENT.md).
 
@@ -97,7 +98,7 @@ Owner-only actions: `put(namespace,kind,content)`, `inspect(id)`,
 `grant(uid,task,scopes,actions,ttl)`, `revoke_lease(target_token)`,
 `audit(after?)`. List/audit return at most 20 entries per page, sorted by opaque
 ID; pass the last ID as `after`. Audit is not a tamper-proof ledger.
-Agent actions require a capability: `search(query,limit?)`, `read(id)`,
+Agent actions require a capability: `lease_status()` (no record content), `search(query,limit?)`, `read(id)`,
 `propose(namespace,kind,content)`. Proposals are inactive until owner review.
 Facts are evidence, not policy. Owner-approved skill/document authority is
 explicit metadata, not protection against instructions embedded in model input.

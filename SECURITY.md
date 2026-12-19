@@ -90,3 +90,11 @@ Report suspected security issues privately using synthetic examples.
 References: [cryptography AEAD](https://cryptography.io/en/latest/hazmat/primitives/aead/),
 [scrypt](https://cryptography.io/en/latest/hazmat/primitives/key-derivation-functions/),
 [Linux unix(7)](https://man7.org/linux/man-pages/man7/unix.7.html).
+
+## Native Hermes provider boundary (v0.5.0)
+The provider performs authenticated local IPC only. It never falls back to
+plaintext or another memory backend. Hermes itself may continue after provider
+failure; native memory must be explicitly disabled. Hermes session DB, native
+skills/SOUL.md, logs, exports, models and tools are outside this boundary.
+Use synthetic data and a fresh disposable isolated profile. No credential-use
+broker or full Hermes runtime validation has been completed. See docs/HERMES.md.

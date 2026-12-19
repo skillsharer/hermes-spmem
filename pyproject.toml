@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hermes-spmem"
-version = "0.4.3"
+version = "0.5.0"
 description = "Experimental local, scoped and encrypted agent memory service"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,6 +15,10 @@ dependencies = ["cryptography>=44,<52", "pywin32>=306; sys_platform == 'win32'"]
 local-memory = "local_memory.ipc:main"
 local-memory-launch = "local_memory.launcher:main"
 local-memory-container = "local_memory.container_backend:main"
+local-memory-hermes-check = "local_memory.hermes_check:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.entry-points."hermes_agent.memory_providers"]
+secure_memory = "local_memory.hermes_provider:SecureMemoryProvider"

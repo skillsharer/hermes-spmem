@@ -50,7 +50,7 @@ def trusted_path(path: Path, *, owners: set[int], expected: str) -> Path:
     return path
 
 
-def task_unit(*, unit, uid, gid, rootfs, socket_path, credential_path, ttl, command):
+def task_unit(*, unit, uid, gid, rootfs, socket_path, credential_path, ttl, command, owner_uid=None):
     """Pure command construction, test without privileges."""
     if not re.fullmatch(r"local-memory-[a-f0-9]{32}\.service", unit):
         raise ValueError("Invalid unit name")
@@ -81,6 +81,10 @@ def task_unit(*, unit, uid, gid, rootfs, socket_path, credential_path, ttl, comm
     args = [SYSTEMD_RUN, "--quiet", "--wait", "--collect", "--service-type=exec",
             "--expand-environment=no", f"--unit={unit}",
             "--setenv=HOME=/work", "--setenv=LOCAL_MEMORY_SOCKET=" + SOCKET_IN_TASK]
+    if owner_uid is not None:
+        if type(owner_uid) is not int or owner_uid <= 0 or owner_uid == uid:
+            raise ValueError("Invalid service identity")
+        args.append(f"--setenv=LOCAL_MEMORY_OWNER_UID={owner_uid}")
     for prop in props:
         args.extend(("--property", prop))
     return args + ["--", *command]
@@ -182,7 +186,7 @@ def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions,
                     stream.write(token)
                 args = task_unit(unit=unit, uid=task_uid, gid=user.pw_gid, rootfs=rootfs,
                                  socket_path=socket_path, credential_path=credential,
-                                 ttl=ttl, command=command)
+                                 ttl=ttl, command=command, owner_uid=owner.pw_uid)
                 # No shell, no agent output in journal/terminal, timeout keeps
                 # abandoned tasks bounded even if this process is terminated.
                 return subprocess.run(args, env=CLEAN_ENV, timeout=ttl+45).returncode
