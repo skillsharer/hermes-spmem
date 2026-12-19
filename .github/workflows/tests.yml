@@ -80,3 +80,6 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_hermes_*.py' -v
         env:
           PYTHONPATH: upstream-hermes
+      - run: local-memory-hermes demo
+        env:
+          PYTHONPATH: upstream-hermes

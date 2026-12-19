@@ -116,7 +116,7 @@ processes in that task. Deletion/destruction is not RAM zeroization. The
 trusted host/guest/engine, kernel, hypervisor, page accounting, backups and
 host/VM hibernation must be secure; host root and compromised local model remain
 outside the threat guarantee. A non-secret lease can still be read by task
-code and used within its limited permissions. No user secret broker yet.
+code and used within its limited permissions. Keep the offline runtime disconnected. The [optional credential check](CREDENTIAL_USE.md) requires a network-enabled owner service.
 No claim of solving prompt injection or protecting all Hermes execution modes.
 
 The container probe now exercises the kernel guard, writes synthetic SQLite,

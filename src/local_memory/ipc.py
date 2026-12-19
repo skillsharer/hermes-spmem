@@ -122,6 +122,7 @@ def main():
     serve.add_argument("--pipe")
     serve.add_argument("--allow-sid", action="append", default=[])
     serve.add_argument("--recover-stale-socket", action="store_true")
+    serve.add_argument("--enable-credential-use", action="store_true", help="Opt in to fixed authenticated HTTPS operations")
     call = sub.add_parser("call")
     call.add_argument("--socket", type=Path)
     call.add_argument("--pipe")
@@ -180,7 +181,9 @@ def main():
             with vault_lock(args.db), Vault(args.db, password, existing=args.command != "serve") as vault:
                 del password
                 if args.command == "serve":
-                    service = Service(vault, current_principal())
+                    from .credential_use import https_status
+                    service = Service(vault, current_principal(),
+                                      credential_transport=https_status if args.enable_credential_use else None)
                     if sys.platform == "win32":
                         from .windows_pipe import WindowsServer
                         server = WindowsServer(args.pipe, service, allowed_sids=args.allow_sid)

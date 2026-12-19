@@ -85,7 +85,7 @@ class TaskClient:
         return cls(transport, _token_file(env), home, scope, capture == "1")
 
     def call(self, action, **args):
-        if not self._token or action not in {"lease_status", "search", "read", "propose", "deliver"} or {"action", "token"} & args.keys():
+        if not self._token or action not in {"lease_status", "search", "read", "propose", "deliver", "use_credential"} or {"action", "token"} & args.keys():
             raise TaskUnavailable("Secure memory unavailable")
         try:
             response = self._transport({"action": action, **args, "token": self._token})
@@ -98,6 +98,8 @@ class TaskClient:
     def check(self):
         grant = self.call("lease_status")
         actions, scopes = set(grant["actions"]), set(grant["scopes"])
+        if grant.get("credential_available") is not True:
+            actions.discard("use_credential")
         if self.write_namespace and (self.write_namespace not in scopes or "propose" not in actions):
             raise TaskUnavailable("Configured proposal scope not granted")
         return actions

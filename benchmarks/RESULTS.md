@@ -112,3 +112,7 @@ receipts and audit. Single development run, not fsync durability measurement,
 not IPC/model latency or memory-usage comparison with stock Hermes. Actual
 container and real Hermes probe not executed here; Docker unavailable. No
 credential broker or resumable native transcript store implemented.
+
+## v0.5.3 functional checks
+
+Linux unittest discovery ran 73 tests with the pinned Hermes interface. 69 passed and four were skipped (three Windows-only checks and one Unix socket check blocked by the execution environment). Credential transport tests used mocks. The installed offline demo tested synthetic retrieval and revocation in process. These checks do not establish end-to-end containment, performance or a utility advantage over stock Hermes.

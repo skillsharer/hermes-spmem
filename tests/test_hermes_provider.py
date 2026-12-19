@@ -79,7 +79,7 @@ class ProviderTests(unittest.TestCase):
 
     def test_scoped_recall_and_tools(self):
         # Hermes registers dispatch names before initialize().
-        self.assertEqual(len(self.provider.get_tool_schemas()), 3)
+        self.assertEqual(len(self.provider.get_tool_schemas()), 4)
         self.assertFalse(self.tool("read", {"id": self.visible})["ok"])
         self.start()
         self.assertEqual(len(self.provider.get_tool_schemas()), 3)
@@ -183,3 +183,20 @@ class ProviderTests(unittest.TestCase):
         cfg["memory"]["memory_enabled"] = True
         with self.assertRaises(ValueError):
             validate_config(cfg)
+
+    def test_explicit_credential_tool(self):
+        from unittest.mock import Mock
+        self.service.credential_transport = Mock(return_value="accepted")
+        self.owner("revoke_lease",target_token=self.token)
+        secret = self.put("private","secret","synthetic_token")
+        op = self.owner("register_credential_operation", namespace="private", secret_id=secret,
+                        url="https://example.invalid/status")["id"]
+        self.client._token = self.owner("grant",uid=1001,task="check",scopes=["alpha"],
+            actions=["use_credential"],credential_operation_id=op)["token"]
+        self.client.write_namespace = None
+        self.start()
+        self.assertEqual([x["name"] for x in self.provider.get_tool_schemas()],["secure_memory_use_credential"])
+        self.assertFalse(self.tool("use_credential", {"url":"https://other.invalid/"})["ok"])
+        self.assertEqual(self.tool("use_credential",{}),{"ok":True,"result":{"status":"accepted"}})
+        self.assertFalse(self.tool("use_credential",{})["ok"])
+        self.service.credential_transport.assert_called_once()

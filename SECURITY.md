@@ -22,8 +22,7 @@ data until deployment, recovery and external review milestones are complete.
   the same agent UID and token can use it. Separate UIDs/workspaces per concurrent
   mutually untrusted tasks are a deployment requirement. One live lease per UID. Root/admin, sudo,
   ptrace and writable service code/config are outside the protection boundary.
-- Agent cannot read secret or evidence records even with a valid scope. No
-  credential-use broker exists yet; do not make a generic raw secret read tool.
+- Agent cannot read secret or evidence records even with a valid scope. The [optional credential check](docs/CREDENTIAL_USE.md) sends a bearer token to a fixed owner-selected endpoint once per granted lease. Injected instructions could trigger that request.
 - Agent proposals cannot activate or gain owner authority by supplied JSON
   metadata. Every proposal requires review. This does not classify natural
   language, track full model input lineage, propagate all source confidentiality,
@@ -69,7 +68,7 @@ data until deployment, recovery and external review milestones are complete.
 A compromised running host/root can access RAM, change code or intercept owner
 input. A compromised authorized agent can retain, transmit or transform
 already disclosed data. There is no verified end-to-end sandbox or egress denial, remote-model
-protection, local model integration, credential broker, secure erasure or OS
+protection, local model isolation, general credential broker, secure erasure or OS
 keychain. Old keys can still decrypt retained backups or disk remnants. Memory and swap/crash dumps can
 contain plaintext; terminal/client output and native Hermes logs remain outside
 the service. Operating system ACLs/encrypted disk and locked-down identities
@@ -96,8 +95,7 @@ The provider performs authenticated local IPC only. It never falls back to
 plaintext or another memory backend. Hermes itself may continue after provider
 failure; native memory must be explicitly disabled. Hermes session DB, native
 skills/SOUL.md, logs, exports, models and tools are outside this boundary.
-Use synthetic data and a fresh disposable isolated profile. No credential-use
-broker or full Hermes runtime validation has been completed. See docs/HERMES.md.
+Use synthetic data and a fresh disposable isolated profile. Full Hermes runtime validation remains open. See docs/HERMES.md.
 
 ## Disposable native profile (v0.5.1)
 The optional runner requires a restricted Linux task with a read-only root,

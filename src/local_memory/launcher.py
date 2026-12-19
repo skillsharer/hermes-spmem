@@ -140,7 +140,7 @@ def _dedicated_user(uid):
     return user
 
 
-def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions, ttl, command, result_namespace=None, on_result=None):
+def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions, ttl, command, result_namespace=None, on_result=None, credential_operation_id=None):
     if not sys.platform.startswith("linux"):
         raise RuntimeError("The systemd launcher requires Linux")
     if os.getuid() != 0 or os.geteuid() != 0:
@@ -151,10 +151,12 @@ def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions,
         raise ValueError("Invalid task duration")
     task = string(task)
     scopes = [namespace(scope) for scope in scopes]
-    if not scopes or not actions or any(action not in {"search", "read", "propose", "deliver"} for action in actions):
+    if not scopes or not actions or any(action not in {"search", "read", "propose", "deliver", "use_credential"} for action in actions):
         raise ValueError("Invalid scope/actions")
     if ("deliver" in actions) != (result_namespace is not None):
         raise ValueError("Delivery requires result namespace")
+    if ("use_credential" in actions) != (credential_operation_id is not None):
+        raise ValueError("Explicit credential operation required")
     owner = pwd.getpwuid(owner_uid)
     socket_path = trusted_path(socket_path, owners={0, owner_uid}, expected="socket")
     if socket_path.stat().st_uid != owner_uid:
@@ -183,6 +185,10 @@ def run_task(*, socket_path, owner_uid, task_uid, rootfs, task, scopes, actions,
         policy = {"action":"grant", "uid":task_uid, "task":task, "scopes":scopes, "actions":actions, "ttl":ttl}
         if result_namespace is not None:
             policy["result_namespace"] = namespace(result_namespace)
+        if credential_operation_id is not None:
+            if not re.fullmatch(r"[a-f0-9]{32}", credential_operation_id):
+                raise ValueError("Invalid credential operation ID")
+            policy["credential_operation_id"] = credential_operation_id
         grant = _owner_request(socket_path, owner, policy)
         token = grant["token"]
         try:
@@ -218,9 +224,10 @@ def main():
     parser.add_argument("--rootfs", type=Path, required=True)
     parser.add_argument("--task", required=True)
     parser.add_argument("--scope", action="append", required=True)
-    parser.add_argument("--action", action="append", choices=["read","search","propose","deliver"], required=True)
+    parser.add_argument("--action", action="append", choices=["read","search","propose","deliver","use_credential"], required=True)
     parser.add_argument("--ttl", type=int, default=300)
     parser.add_argument("--result-namespace")
+    parser.add_argument("--credential-operation-id")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
@@ -228,7 +235,8 @@ def main():
         return run_task(socket_path=args.socket, owner_uid=args.owner_uid, task_uid=args.task_uid,
                         rootfs=args.rootfs, task=args.task, scopes=args.scope, actions=args.action,
                         ttl=args.ttl, command=command, result_namespace=args.result_namespace,
-                        on_result=lambda id_: print(json.dumps({"result_id":id_}), flush=True))
+                        on_result=lambda id_: print(json.dumps({"result_id":id_}), flush=True),
+                        credential_operation_id=args.credential_operation_id)
     except (Exception, KeyboardInterrupt):
         # Do not echo token, task args or paths.
         print("Isolated task launch failed or interrupted", file=sys.stderr)

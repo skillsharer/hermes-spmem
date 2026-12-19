@@ -55,6 +55,9 @@ class SecureMemoryProvider(MemoryProvider):
     def unavailable_reason(self):
         return "An isolated task profile and local lease credential are required."
 
+    def _new_client(self):
+        return TaskClient.from_env()
+
     def initialize(self, session_id, **kwargs):
         with self._lock:
             if self._started:
@@ -63,7 +66,7 @@ class SecureMemoryProvider(MemoryProvider):
             self._started = True
             client = None
             try:
-                client = TaskClient.from_env()
+                client = self._new_client()
                 if (not session_id or kwargs.get("agent_context") != "primary"
                         or kwargs.get("resumed") or profile_path(kwargs.get("hermes_home")) != client.home):
                     raise ValueError("Fresh primary task profile required")
@@ -119,6 +122,9 @@ class SecureMemoryProvider(MemoryProvider):
                 result.append(_schema("secure_memory_propose", "Submit an inactive record for owner review. Never propose credentials.",
                     {"content": {"type": "string", "maxLength": 16000},
                      "kind": {"type": "string", "enum": ["fact", "skill", "document", "evidence"]}}, ["content", "kind"]))
+            if not self._started or "use_credential" in self._actions:
+                result.append(_schema("secure_memory_use_credential",
+                    "Run the single owner-approved authentication check. Returns a coarse status only.", {}, []))
             return result
 
     def handle_tool_call(self, tool_name, args, **kwargs):
@@ -144,6 +150,9 @@ class SecureMemoryProvider(MemoryProvider):
                         raise ValueError("Invalid proposal")
                     result = self._client.call("propose", namespace=self._client.write_namespace, **args)
                     result = {**result, "status": "proposed"}
+                elif tool_name == "secure_memory_use_credential" and "use_credential" in self._actions and not args:
+                    result = self._client.call("use_credential")
+                    self._actions.discard("use_credential")
                 else:
                     raise ValueError("Denied")
                 return _json({"ok": True, "result": result})

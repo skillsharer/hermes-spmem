@@ -35,7 +35,7 @@ during implementation.
   interrupted maintenance require real Windows validation.
 - Windows I/O uses bounded length-prefixed messages and overlapped timeouts.
   Serial service still susceptible to denial of service; not a sandbox. No
-  remote credential use broker, SCM registration, network policy or task process
+  general credential broker, SCM registration, network policy or task process
   creation. A compromised running administrator can bypass these boundaries.
   An authorized agent can retain content it receives.
 

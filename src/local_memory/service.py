@@ -1,12 +1,13 @@
 """Policy enforcement independent of model output; single-threaded transactions."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 import secrets
 import time
 
 from .vault import Vault
+from .credential_use import endpoint, bearer
 
 KINDS = {"fact", "skill", "document", "secret", "evidence"}
 MAX_CONTENT = 64_000
@@ -39,14 +40,17 @@ class Lease:
     actions: frozenset[str]
     expires: float
     result_id: str | None = None
+    credential_operation_id: str | None = None
+    credential_used: bool = False
 
 
 class Service:
-    def __init__(self, vault: Vault, owner_uid: int | str, *, clock=time.monotonic):
+    def __init__(self, vault: Vault, owner_uid: int | str, *, clock=time.monotonic, credential_transport=None):
         if not valid_principal(owner_uid):
             raise ValueError("Invalid owner principal")
         self.vault, self.owner_uid, self.clock = vault, owner_uid, clock
         self.leases: dict[str, Lease] = {}
+        self.credential_transport = credential_transport
 
     def _lease(self, uid, request, action):
         token = string(request.get("token"))
@@ -64,7 +68,7 @@ class Service:
     @staticmethod
     def _visible(obj, lease):
         return (obj["type"] == "record" and obj["namespace"] in lease.scopes
-                and obj["status"] == "active" and obj["kind"] not in {"secret", "evidence", "result"})
+                and obj["status"] == "active" and obj["kind"] not in {"secret", "evidence", "result", "credential_operation"})
 
     @staticmethod
     def _view(id_, obj):
@@ -82,11 +86,57 @@ class Service:
                "version": 1, "created": time.time()}
         return self._view(self.vault.insert(obj), obj)
 
+    def _credential_operation(self, id_):
+        operation = self._record(id_)
+        if operation["kind"] != "credential_operation" or operation["status"] != "active" or operation["origin"] != "owner":
+            raise PermissionError("Denied")
+        secret = self._record(operation["secret_id"])
+        if secret["kind"] != "secret" or secret["status"] != "active" or secret["origin"] != "owner":
+            raise PermissionError("Denied")
+        endpoint(operation["url"])
+        bearer(secret["content"])
+        return operation, secret
+
+    def _use_credential(self, uid, req, lease):
+        # This path commits audit before external side effect, not within the
+        # generic request transaction. Never retry a possibly completed request.
+        if set(req) != {"action", "token"} or lease.credential_used or not lease.credential_operation_id or self.credential_transport is None:
+            raise PermissionError("Denied")
+        operation, secret = self._credential_operation(lease.credential_operation_id)
+        self.leases[req["token"]] = replace(lease, credential_used=True)
+        with self.vault.db:
+            self.vault.insert({"type":"audit","action":"use_credential","uid":uid,"task":lease.task,
+                "outcome":"attempt","ids":[lease.credential_operation_id],"time":time.time()})
+        try:
+            status = self.credential_transport(operation["url"], secret["content"])
+            if status not in ("accepted", "rejected", "unavailable"):
+                status = "unavailable"
+        except Exception:
+            # No exception, credential, destination, response body or headers leave the service.
+            status = "unavailable"
+        with self.vault.db:
+            self.vault.insert({"type":"audit","action":"use_credential","uid":uid,"task":lease.task,
+                "outcome":status,"ids":[lease.credential_operation_id],"time":time.time()})
+        return {"status":status}
+
     def _dispatch(self, uid, req):
         action = string(req.get("action"))
-        if action in {"grant", "revoke_lease", "put", "review", "edit", "inspect", "list", "audit"}:
+        if action in {"grant", "revoke_lease", "put", "review", "edit", "inspect", "list", "audit", "register_credential_operation"}:
             if uid != self.owner_uid:
                 raise PermissionError("Denied")
+            if action == "register_credential_operation":
+                if set(req) != {"action", "namespace", "secret_id", "url"}:
+                    raise ValueError("Invalid operation")
+                secret = self._record(req["secret_id"])
+                if secret["kind"] != "secret" or secret["status"] != "active" or secret["origin"] != "owner":
+                    raise PermissionError("Denied")
+                bearer(secret["content"])
+                endpoint(req["url"])
+                obj = {"type":"record", "kind":"credential_operation", "namespace":namespace(req["namespace"]),
+                       "content":"", "status":"active", "origin":"owner", "origin_uid":uid,
+                       "authority":"evidence", "version":1, "created":time.time(),
+                       "secret_id":req["secret_id"], "url":req["url"]}
+                return {"id":self.vault.insert(obj)}
             if action == "grant":
                 if "principal" in req and "uid" in req:
                     raise ValueError("Specify one principal")
@@ -97,7 +147,7 @@ class Service:
                         or type(ttl) is not int or not 1 <= ttl <= 3600
                         or not isinstance(scopes, list) or not 1 <= len(scopes) <= 64
                         or not isinstance(actions, list) or not actions
-                        or any(a not in ("search", "read", "propose", "deliver") for a in actions)):
+                        or any(a not in ("search", "read", "propose", "deliver", "use_credential") for a in actions)):
                     raise ValueError("Invalid lease")
                 task = string(req.get("task"))
                 scopes = frozenset(map(namespace, scopes))
@@ -106,6 +156,13 @@ class Service:
                     raise ValueError("Delivery requires an explicit owner-selected result namespace")
                 if result_scope is not None:
                     result_scope = namespace(result_scope)
+                operation_id = req.get("credential_operation_id")
+                if ("use_credential" in actions) != (operation_id is not None):
+                    raise ValueError("Explicit credential operation required")
+                if operation_id is not None:
+                    if self.credential_transport is None:
+                        raise PermissionError("Credential use disabled")
+                    self._credential_operation(operation_id)
                 # Remove expired capabilities; never persist bearer tokens.
                 self.leases = {k: v for k, v in self.leases.items() if v.expires > self.clock()}
                 if any(lease.uid == target for lease in self.leases.values()):
@@ -119,7 +176,7 @@ class Service:
                     result_id = self.vault.insert({"type": "record", "kind": "result", "namespace": result_scope,
                         "content": "", "status": "pending", "origin": "agent", "origin_uid": target,
                         "authority": "evidence", "version": 1, "created": time.time(), "task": task})
-                self.leases[token] = Lease(target, task, scopes, frozenset(actions), self.clock() + ttl, result_id)
+                self.leases[token] = Lease(target, task, scopes, frozenset(actions), self.clock() + ttl, result_id, operation_id)
                 response = {"token": token, "ttl": ttl}
                 if result_id:
                     response["result_id"] = result_id
@@ -145,6 +202,8 @@ class Service:
                 return self._view(id_, obj)
             if obj["kind"] == "result":
                 raise PermissionError("Result receipts are immutable owner-visible evidence")
+            if obj["kind"] == "credential_operation" and (action != "review" or req.get("decision") != "revoke"):
+                raise PermissionError("Credential operations must be replaced explicitly")
             if action == "review":
                 decision = req.get("decision")
                 if decision == "activate" and obj["status"] == "proposed":
@@ -172,6 +231,8 @@ class Service:
             status = {"scopes": sorted(lease.scopes), "actions": sorted(lease.actions)}
             if lease.result_id:
                 status["result_id"] = lease.result_id
+            if lease.credential_operation_id:
+                status["credential_available"] = not lease.credential_used
             return status
         if action not in {"search", "read", "propose", "deliver"}:
             raise PermissionError("Denied")
@@ -226,11 +287,13 @@ class Service:
         # No content, token, or query in audit. Results released only after commit.
         action = request.get("action")
         action = action if action in ("grant", "revoke_lease", "put", "review", "edit", "inspect", "list",
-                                       "audit", "search", "read", "propose", "deliver", "lease_status") else "unknown"
+                                       "audit", "search", "read", "propose", "deliver", "lease_status", "register_credential_operation", "use_credential") else "unknown"
         token = request.get("token")
         lease = self.leases.get(token) if isinstance(token, str) else None
         task = lease.task if lease and lease.uid == uid else None
         try:
+            if action == "use_credential":
+                return self._use_credential(uid, request, self._lease(uid, request, action))
             with self.vault.db:
                 result = self._dispatch(uid, request)
                 ids = ([item["id"] for item in result] if isinstance(result, list) else

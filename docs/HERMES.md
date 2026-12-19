@@ -1,7 +1,9 @@
-# Native Hermes provider (experimental v0.5.0)
+# Native Hermes provider (experimental)
+
+Start with the [offline demo and live connection guide](QUICKSTART.md).
 
 This package implements the public Hermes memory-provider interface. No SP-Mem,
-external embedding service, memory API, or network transport is used. It is an
+external embedding service, memory API, or remote transport is used for memory retrieval. It is an
 integration milestone, **not an end-to-end secure Hermes distribution**.
 
 Target revision: [NousResearch/hermes-agent @ 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a).
@@ -93,7 +95,7 @@ provider. A disposable filesystem reduces persistent plaintext but does not
 prevent runtime disclosure, swap, crash dumps, or host-root compromise.
 An allowed record may be copied by a prompt-injected model. The context label,
 bounded output and short lease reduce exposure but cannot prevent such copying.
-This design does not yet support credential use without raw disclosure.
+See [one-use credential checks](CREDENTIAL_USE.md) for the optional HTTPS tool.
 
 No automatic migration or deletion of old Hermes data. An owner may import
 approved files using the existing trusted import mechanism, then review them
