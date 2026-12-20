@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.8.0 — [Graphical setup preview](docs/SETUP.md) for the encrypted vault, Hermes provider and optional [Desktop status panel](docs/STANDALONE_DESKTOP.md). Native builds and Desktop profile inheritance remain unverified.**
+**v0.8.1 — [Graphical setup preview](docs/SETUP.md) for the encrypted vault, Hermes provider and optional [Desktop status panel](docs/STANDALONE_DESKTOP.md). Native builds and Desktop profile inheritance remain unverified.**
 
 See the [reproducible benchmark suite](benchmarks/REPRODUCE.md), [public dataset results](benchmarks/REPRODUCE.md#reference-measurements), [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -26,7 +26,7 @@ Existing Hermes files are outside the vault. Use test data only.
 
 ## Hermes Desktop
 
-In **Capabilities → Plugins → + → Install from Git**, enter `https://github.com/skillsharer/hermes-spmem`. Look for **Secure memory** by **skillsharer**, version 0.8.0. Review both components before installing. [GUI setup](docs/STANDALONE_DESKTOP.md#install-from-the-desktop-gui) also covers the separate Python provider requirement.
+In **Capabilities → Plugins → + → Install from Git**, enter `https://github.com/skillsharer/hermes-spmem`. Look for **Secure memory** by **skillsharer**, version 0.8.1. Review both components before installing. Leave **Ref** empty for native Git update checks. An explicit commit pin disables those checks. [GUI setup](docs/STANDALONE_DESKTOP.md#install-from-the-desktop-gui) also covers the separate Python provider requirement.
 
 The optional [status plugin](docs/STANDALONE_DESKTOP.md) uses public SDK hooks. It shows allowed actions and time remaining under **Settings → Plugins → Secure memory**. Install it separately in the restricted task profile. Metadata sharing is off by default. The older source patch is unnecessary for this page.
 

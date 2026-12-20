@@ -105,7 +105,7 @@ function Page() {
 
 export default {
   id: 'secure-memory-status',
-  name: 'Secure memory',
+  name: 'Secure memory by skillsharer',
   description: 'By skillsharer. Read-only permissions for the active gateway profile.',
   defaultEnabled: false,
   register(ctx) {

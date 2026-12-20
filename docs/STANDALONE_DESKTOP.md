@@ -2,7 +2,7 @@
 
 For the guided provider and vault trial, see [Graphical setup](SETUP.md). The Git installation below installs the status panel separately.
 
-Version 0.8.0 provides a standalone, read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
+Version 0.8.1 provides a standalone, read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
 
 ## Install from the Desktop GUI
 
@@ -15,12 +15,31 @@ The standalone plugin has two parts. Its Desktop component draws the page and it
    https://github.com/skillsharer/hermes-spmem
    ```
 
-3. Choose **Review repository**. Under **Advanced**, pin the full 40-character commit you reviewed. For a known checkout, `git rev-parse HEAD` prints it. Confirm the reviewed revision and that the installer detects both **Agent** and **Desktop**. Stop if the repository, permissions or components differ. The app needs Git access to the repository. Never paste a repository token into this field.
+3. Choose **Review repository**. For Git update checks, leave **Advanced → Ref** blank. Verify the commit shown in review. Enter a full 40-character SHA only if you want to stay on that revision until a manual reinstall. Confirm the reviewed revision and that the installer detects both **Agent** and **Desktop**. Stop if the repository, permissions or components differ. The app needs Git access to the repository. Never paste a repository token into this field.
 4. Install and enable both components. Complete steps 4 and 5 below to enable status reporting and open the page. Skip the CLI installation in step 3.
 
-**Identify the plugin.** Hermes can show **User** as the installation source. Look for **Secure memory by skillsharer** in the description, version **0.8.0**, and the ID `secure-memory-status`. Verify the repository and revision independently. The author field is self-declared.
+**Identify the plugin.** Hermes controls the **Git** or **User** source badge. The Desktop title and manifest label identify the publisher. Look for **Secure memory by skillsharer** in the description, version **0.8.1**, and the ID `secure-memory-status`. Verify the repository and revision independently. The author field is self-declared.
 
-**Upgrading from 0.7.0.** The previous nested package has the same ID. Updating it keeps its existing source. To change to the repository URL, uninstall the old status plugin in that profile first, then start a fresh review. Leave the separate Python provider and vault in place.
+### Diagnose missing updates
+
+The installed profile owns the update record. Choose the agent that installed the plugin, then run **Check for updates** from the Plugins menu. For a local gateway, run the following command in that same profile and Python environment. For a remote gateway, run it on the gateway host. This read-only check contacts the recorded plugin sources and may check other installed packages. Keep its full output private.
+
+```sh
+hermes plugins check-updates --json
+```
+
+Find `secure-memory-status`. The [Hermes updater](https://github.com/NousResearch/hermes-agent/blob/e619b11810ea45f66d568fa4b14230d73586a5dc/hermes_cli/plugins_updates.py) compares the saved Git revision with remote HEAD. A new commit can trigger an update even if the manifest version stays unchanged.
+
+| Result | Next step |
+|---|---|
+| `update_available: true` | Review the new commit and use Update in Desktop or `hermes plugins update secure-memory-status`. |
+| `false` and matching current/latest | Already current. |
+| `reason` starts with `pinned @` | Keep the pin for fixed revisions. To follow Git, remove just this plugin from the selected profile, then reinstall from the root URL with Ref blank. |
+| `null` with `ls-remote failed` | Check Git availability and repository access from the gateway account. Do not share credentials. |
+| Missing entry or missing provenance | Confirm profile and Agent component. A copied Desktop file alone has no tracked Git installation. |
+| `needs_fixing` | Stop and inspect the source. This package declares no separate update feed. |
+
+Older nested installs use the same plugin ID. If changing sources, remove the old status plugin first. Leave the Python provider and encrypted vault in place. Git plugin updates replace the plugin files. They do not update a separately installed Python provider. Restart Desktop and start a fresh chat after applying an update.
 
 **Security review.** The root install includes the repository's development and deployment files. The [unified plugin](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks) registers only the status RPC and Desktop settings page. It never runs the administrator launcher or installs provider dependencies. The Linux launcher is a separate, privileged deployment tool. Never run it from a user-writable plugin directory. Use an administrator-owned installation as described in [deployment](DEPLOYMENT.md).
 

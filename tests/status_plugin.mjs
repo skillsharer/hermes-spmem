@@ -43,6 +43,7 @@ await module.link(name => {
 await module.evaluate()
 const plugin = module.namespace.default
 assert.equal(plugin.id, 'secure-memory-status')
+assert.equal(plugin.name, 'Secure memory by skillsharer')
 assert.equal(plugin.defaultEnabled, false)
 plugin.register({ registerSettingsPage: p => { page = p } })
 const route = () => page.render().type()

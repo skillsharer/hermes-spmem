@@ -1,6 +1,6 @@
 name: secure-memory-status
-label: Secure memory
-version: "0.8.0"
+label: Secure memory by skillsharer
+version: "0.8.1"
 author: skillsharer
 description: "Secure memory by skillsharer. Read-only task permissions in Desktop Settings. Exposes plugin.secure-memory-status.status to authorized gateway clients only when LOCAL_MEMORY_DESKTOP_STATUS=1."
 provides_tools: []

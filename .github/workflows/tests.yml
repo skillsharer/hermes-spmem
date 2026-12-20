@@ -118,6 +118,10 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/upstream-hermes
         run: python benchmarks/reproduce.py --out "$RUNNER_TEMP/benchmark"
+      - name: Check Git plugin update decisions
+        run: python tests/plugin_update_probe.py
+        env:
+          PYTHONPATH: upstream-hermes
       - name: Test standalone RPC registration before any source patch
         run: python tests/standalone_gateway_probe.py
         env:
