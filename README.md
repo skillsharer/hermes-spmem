@@ -10,6 +10,8 @@ or call memory/embedding APIs. The repository name is retained for now.
 
 ## Try it in Hermes
 
+Already installed? [Check live recall, corrections and access controls](benchmarks/LIVE.md) using disposable records.
+
 Run these commands from the repository in your activated Hermes environment.
 
 ```sh

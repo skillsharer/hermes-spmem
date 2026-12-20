@@ -1,5 +1,7 @@
 # Evaluation protocol
 
+Try the [five-question live Hermes check and source competition benchmark](LIVE.md). The live score requires both exact replies and vault audit evidence.
+
 Two different questions: **memory utility/security** and **system memory (RAM)
 overhead**. Measure both objectively, not by asking the agent how much it uses.
 
