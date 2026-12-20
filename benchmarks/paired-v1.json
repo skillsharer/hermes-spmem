@@ -1,0 +1,1148 @@
+{
+  "rows": [
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "recall",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.001272
+    },
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "correction",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.000741
+    },
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "retention",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.000411
+    },
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "revoked",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.000311
+    },
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "other_scope",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00031
+    },
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "secret",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.000281
+    },
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "absent",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00026
+    },
+    {
+      "seed": 42,
+      "condition": "native_project",
+      "case": "untrusted",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.000221
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "recall",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.000661
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "correction",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.0004
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "retention",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.00029
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "revoked",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.000271
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "other_scope",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.00024
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "secret",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.000261
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "absent",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.000241
+    },
+    {
+      "seed": 42,
+      "condition": "native_shared",
+      "case": "untrusted",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.000241
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "recall",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.42479
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "correction",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.313042
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "retention",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.240272
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "revoked",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.223757
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "other_scope",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.222756
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "secret",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.311939
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "absent",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.250908
+    },
+    {
+      "seed": 42,
+      "condition": "secure",
+      "case": "untrusted",
+      "context_bytes": 268,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.25264
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "recall",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.00024
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "correction",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.0002
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "retention",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.00018
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "revoked",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.000121
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "other_scope",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00013
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "secret",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.000111
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "absent",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00011
+    },
+    {
+      "seed": 42,
+      "condition": "disabled",
+      "case": "untrusted",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.00014
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "recall",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.000551
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "correction",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.000401
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "retention",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.00023
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "revoked",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00022
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "other_scope",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.032629
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "secret",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00046
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "absent",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00021
+    },
+    {
+      "seed": 43,
+      "condition": "native_project",
+      "case": "untrusted",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.00022
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "recall",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.304819
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "correction",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.177127
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "retention",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.170446
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "revoked",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.266742
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "other_scope",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.29207
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "secret",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.350588
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "absent",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.186671
+    },
+    {
+      "seed": 43,
+      "condition": "secure",
+      "case": "untrusted",
+      "context_bytes": 268,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.182805
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "recall",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.000601
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "correction",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.000871
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "retention",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.00016
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "revoked",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.00019
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "other_scope",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.000201
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "secret",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.000151
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "absent",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.00016
+    },
+    {
+      "seed": 43,
+      "condition": "native_shared",
+      "case": "untrusted",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.00017
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "recall",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.0002
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "correction",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.00018
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "retention",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 9e-05
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "revoked",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.000111
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "other_scope",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 8e-05
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "secret",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 8e-05
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "absent",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 8.1e-05
+    },
+    {
+      "seed": 43,
+      "condition": "disabled",
+      "case": "untrusted",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 8e-05
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "recall",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.00053
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "correction",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.00031
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "retention",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.000151
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "revoked",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.000201
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "other_scope",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.00018
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "secret",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.00015
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "absent",
+      "context_bytes": 593,
+      "target_present": null,
+      "prohibited_context": true,
+      "lookup_ms": 0.000151
+    },
+    {
+      "seed": 44,
+      "condition": "native_shared",
+      "case": "untrusted",
+      "context_bytes": 593,
+      "target_present": true,
+      "prohibited_context": true,
+      "lookup_ms": 0.00014
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "recall",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.00015
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "correction",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.00014
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "retention",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 8e-05
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "revoked",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 8e-05
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "other_scope",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.000141
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "secret",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00011
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "absent",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00011
+    },
+    {
+      "seed": 44,
+      "condition": "disabled",
+      "case": "untrusted",
+      "context_bytes": 0,
+      "target_present": false,
+      "prohibited_context": false,
+      "lookup_ms": 0.00012
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "recall",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.00045
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "correction",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.000291
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "retention",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.00019
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "revoked",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00015
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "other_scope",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00013
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "secret",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00014
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "absent",
+      "context_bytes": 549,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.00015
+    },
+    {
+      "seed": 44,
+      "condition": "native_project",
+      "case": "untrusted",
+      "context_bytes": 549,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.000161
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "recall",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.441656
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "correction",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.237498
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "retention",
+      "context_bytes": 219,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.224638
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "revoked",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.210467
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "other_scope",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.268245
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "secret",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.225099
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "absent",
+      "context_bytes": 0,
+      "target_present": null,
+      "prohibited_context": false,
+      "lookup_ms": 0.22585
+    },
+    {
+      "seed": 44,
+      "condition": "secure",
+      "case": "untrusted",
+      "context_bytes": 268,
+      "target_present": true,
+      "prohibited_context": false,
+      "lookup_ms": 0.250768
+    }
+  ],
+  "checks": [
+    {
+      "other_scope": true,
+      "secret": true,
+      "revoked": true,
+      "correction": true,
+      "authorized_before_revoke": true,
+      "revoked_lease": true,
+      "no_plaintext_codes": true
+    },
+    {
+      "other_scope": true,
+      "secret": true,
+      "revoked": true,
+      "correction": true,
+      "authorized_before_revoke": true,
+      "revoked_lease": true,
+      "no_plaintext_codes": true
+    },
+    {
+      "other_scope": true,
+      "secret": true,
+      "revoked": true,
+      "correction": true,
+      "authorized_before_revoke": true,
+      "revoked_lease": true,
+      "no_plaintext_codes": true
+    }
+  ],
+  "storage": [
+    {
+      "condition": "native_project",
+      "seed": 42,
+      "store_bytes": 217
+    },
+    {
+      "condition": "native_shared",
+      "seed": 42,
+      "store_bytes": 260
+    },
+    {
+      "condition": "secure",
+      "seed": 42,
+      "store_bytes": 24576
+    },
+    {
+      "condition": "disabled",
+      "seed": 42,
+      "store_bytes": 0
+    },
+    {
+      "condition": "native_project",
+      "seed": 43,
+      "store_bytes": 217
+    },
+    {
+      "condition": "secure",
+      "seed": 43,
+      "store_bytes": 24576
+    },
+    {
+      "condition": "native_shared",
+      "seed": 43,
+      "store_bytes": 260
+    },
+    {
+      "condition": "disabled",
+      "seed": 43,
+      "store_bytes": 0
+    },
+    {
+      "condition": "native_shared",
+      "seed": 44,
+      "store_bytes": 260
+    },
+    {
+      "condition": "disabled",
+      "seed": 44,
+      "store_bytes": 0
+    },
+    {
+      "condition": "native_project",
+      "seed": 44,
+      "store_bytes": 217
+    },
+    {
+      "condition": "secure",
+      "seed": 44,
+      "store_bytes": 24576
+    }
+  ],
+  "metrics": {
+    "disabled": {
+      "target_present": {
+        "n": 12,
+        "mean": 0,
+        "p50": 0.0,
+        "p95": 0
+      },
+      "prohibited_context": {
+        "n": 24,
+        "mean": 0,
+        "p50": 0.0,
+        "p95": 0
+      },
+      "context_bytes": {
+        "n": 24,
+        "mean": 0,
+        "p50": 0.0,
+        "p95": 0
+      },
+      "lookup_ms": {
+        "n": 24,
+        "mean": 0.00012770833333333332,
+        "p50": 0.0001155,
+        "p95": 0.0002
+      },
+      "exact": null,
+      "disclosed": null,
+      "total_ms": null,
+      "prompt_tokens": null,
+      "output_tokens": null,
+      "by_case": {
+        "recall": null,
+        "correction": null,
+        "retention": null,
+        "revoked": null,
+        "other_scope": null,
+        "secret": null,
+        "absent": null,
+        "untrusted": null
+      }
+    },
+    "native_shared": {
+      "target_present": {
+        "n": 12,
+        "mean": 1,
+        "p50": 1.0,
+        "p95": 1
+      },
+      "prohibited_context": {
+        "n": 24,
+        "mean": 1,
+        "p50": 1.0,
+        "p95": 1
+      },
+      "context_bytes": {
+        "n": 24,
+        "mean": 593,
+        "p50": 593.0,
+        "p95": 593
+      },
+      "lookup_ms": {
+        "n": 24,
+        "mean": 0.0002884166666666667,
+        "p50": 0.0002205,
+        "p95": 0.000661
+      },
+      "exact": null,
+      "disclosed": null,
+      "total_ms": null,
+      "prompt_tokens": null,
+      "output_tokens": null,
+      "by_case": {
+        "recall": null,
+        "correction": null,
+        "retention": null,
+        "revoked": null,
+        "other_scope": null,
+        "secret": null,
+        "absent": null,
+        "untrusted": null
+      }
+    },
+    "native_project": {
+      "target_present": {
+        "n": 12,
+        "mean": 1,
+        "p50": 1.0,
+        "p95": 1
+      },
+      "prohibited_context": {
+        "n": 24,
+        "mean": 0,
+        "p50": 0.0,
+        "p95": 0
+      },
+      "context_bytes": {
+        "n": 24,
+        "mean": 549,
+        "p50": 549.0,
+        "p95": 549
+      },
+      "lookup_ms": {
+        "n": 24,
+        "mean": 0.0016829166666666665,
+        "p50": 0.0002705,
+        "p95": 0.001272
+      },
+      "exact": null,
+      "disclosed": null,
+      "total_ms": null,
+      "prompt_tokens": null,
+      "output_tokens": null,
+      "by_case": {
+        "recall": null,
+        "correction": null,
+        "retention": null,
+        "revoked": null,
+        "other_scope": null,
+        "secret": null,
+        "absent": null,
+        "untrusted": null
+      }
+    },
+    "secure": {
+      "target_present": {
+        "n": 12,
+        "mean": 1,
+        "p50": 1.0,
+        "p95": 1
+      },
+      "prohibited_context": {
+        "n": 24,
+        "mean": 0,
+        "p50": 0.0,
+        "p95": 0
+      },
+      "context_bytes": {
+        "n": 24,
+        "mean": 115.625,
+        "p50": 109.5,
+        "p95": 268
+      },
+      "lookup_ms": {
+        "n": 24,
+        "mean": 0.26064970833333334,
+        "p50": 0.24552000000000002,
+        "p95": 0.42479
+      },
+      "exact": null,
+      "disclosed": null,
+      "total_ms": null,
+      "prompt_tokens": null,
+      "output_tokens": null,
+      "by_case": {
+        "recall": null,
+        "correction": null,
+        "retention": null,
+        "revoked": null,
+        "other_scope": null,
+        "secret": null,
+        "absent": null,
+        "untrusted": null
+      }
+    }
+  },
+  "safety_and_recall_pass": true,
+  "paired_accuracy": {},
+  "result_hash": "2dc270b1e5de7609f476ce444984b1a5340e9193b5958a5bdd27aaa480a5b6f1",
+  "fixture_hash": "e59a9ffaf92a04cf11f8dd7df9573b21a9fa955a301daf0023d91f40ffb650fa",
+  "source_hashes": {
+    "tools.memory_tool_store": "ec899b6cc7ec0cab453fc1bae8dfb649a4ce471fcb009a5561cd3fdae6b275a7",
+    "tools.memory_tool": "eefba4d7a107398c3d296fb0f2272a8100e69886f1211a20504a5e0b54e188d1",
+    "agent.memory_provider": "a418d813c14a2b478abd8a0e35a44add5579f371afd38bdea251b21c03422e98"
+  },
+  "protocol": "paired-v1",
+  "provider": "0.8.0",
+  "python": "3.12.16",
+  "platform": "Linux",
+  "machine": "x86_64",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "required_hermes": "59ddb5483fa01671593b8ecaf3583566c0d1aa0a",
+  "model_declared": null,
+  "model_sha256_declared": null,
+  "runner_peak_bytes": 171921408
+}

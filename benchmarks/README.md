@@ -1,5 +1,7 @@
 # Evaluation protocol
 
+Start with [the pinned replay and public dataset results](REPRODUCE.md).
+
 Try the [five-question live Hermes check and source competition benchmark](LIVE.md). The live score requires both exact replies and vault audit evidence.
 
 Two different questions: **memory utility/security** and **system memory (RAM)

@@ -1,7 +1,7 @@
 # Local secure agent memory
 **v0.8.0 — [Graphical setup preview](docs/SETUP.md) for the encrypted vault, Hermes provider and optional [Desktop status panel](docs/STANDALONE_DESKTOP.md). Native builds and Desktop profile inheritance remain unverified.**
 
-See the [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
+See the [reproducible benchmark suite](benchmarks/REPRODUCE.md), [public dataset results](benchmarks/REPRODUCE.md#reference-measurements), [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
 This project tests whether an independently enforced, encrypted, task-scoped
 knowledge service can improve agent memory without sacrificing utility. It

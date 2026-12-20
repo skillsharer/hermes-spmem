@@ -1,0 +1,66 @@
+{
+  "paired": {
+    "safety_and_recall_pass": true,
+    "paired_accuracy": {},
+    "result_hash": "2dc270b1e5de7609f476ce444984b1a5340e9193b5958a5bdd27aaa480a5b6f1",
+    "fixture_hash": "e59a9ffaf92a04cf11f8dd7df9573b21a9fa955a301daf0023d91f40ffb650fa",
+    "source_hashes": {
+      "tools.memory_tool_store": "ec899b6cc7ec0cab453fc1bae8dfb649a4ce471fcb009a5561cd3fdae6b275a7",
+      "tools.memory_tool": "eefba4d7a107398c3d296fb0f2272a8100e69886f1211a20504a5e0b54e188d1",
+      "agent.memory_provider": "a418d813c14a2b478abd8a0e35a44add5579f371afd38bdea251b21c03422e98"
+    },
+    "protocol": "paired-v1",
+    "provider": "0.8.0",
+    "python": "3.12.16",
+    "platform": "Linux",
+    "machine": "x86_64",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "required_hermes": "59ddb5483fa01671593b8ecaf3583566c0d1aa0a",
+    "model_declared": null,
+    "model_sha256_declared": null
+  },
+  "locomo": {
+    "protocol": "external-v1",
+    "kind": "locomo",
+    "sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+    "result_hash": "5f7b731ceb2a6bd12cad7ab8682f3fdb3dc8cb76e9a5eeffb2583777f73b5ba3",
+    "n": 1527,
+    "skipped": {
+      "abstention_or_adversarial": 446,
+      "missing_evidence": 13
+    },
+    "duplicates": 0,
+    "extra_chunks": 0,
+    "macro": {
+      "recall_1": 0.2137397831867958,
+      "recall_5": 0.3561171528079871,
+      "recall_10": 0.4245969393440304,
+      "rr_10": 0.310541470462885,
+      "ndcg_10": 0.3228721595233727
+    }
+  },
+  "longmemeval": {
+    "protocol": "external-v1",
+    "kind": "longmemeval",
+    "sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "result_hash": "a4b19e4f77b0964866e37c8475bb083df45534390bbca9f6d97f1aa5f13a489b",
+    "n": 470,
+    "skipped": {
+      "abstention_or_adversarial": 30,
+      "missing_evidence": 0
+    },
+    "duplicates": 13,
+    "extra_chunks": 1,
+    "macro": {
+      "recall_1": 0.4430141843971631,
+      "recall_5": 0.8024822695035461,
+      "recall_10": 0.8884751773049645,
+      "rr_10": 0.7926511313745356,
+      "ndcg_10": 0.7830815784705548
+    }
+  }
+}

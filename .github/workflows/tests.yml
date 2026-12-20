@@ -114,6 +114,10 @@ jobs:
         run: python benchmarks/hermes_context.py
         env:
           PYTHONPATH: upstream-hermes
+      - name: Reproduce paired memory measurements and safety checks
+        env:
+          PYTHONPATH: ${{ github.workspace }}/upstream-hermes
+        run: python benchmarks/reproduce.py --out "$RUNNER_TEMP/benchmark"
       - name: Test standalone RPC registration before any source patch
         run: python tests/standalone_gateway_probe.py
         env:
