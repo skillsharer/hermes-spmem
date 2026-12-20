@@ -79,6 +79,13 @@ def main():
                 if uid != OWNER:
                     assert not data["direct"], "Vault directly readable"
                 return data["response"]
+            if sys.platform.startswith("linux"):
+                from types import SimpleNamespace
+                from local_memory.launcher import _owner_request
+                identity = SimpleNamespace(pw_uid=OWNER, pw_gid=OWNER)
+                grant = _owner_request(sock, identity, dict(action="grant", uid=AGENT, task="probe",
+                                                            scopes=["alpha"], actions=["read"], ttl=60))
+                assert _owner_request(sock, identity, dict(action="revoke_lease", target_token=grant["token"]))["revoked"]
             allowed = call(OWNER,action="put",namespace="alpha",kind="fact",content="allowed canary")["result"]["id"]
             denied = call(OWNER,action="put",namespace="beta",kind="fact",content="denied canary")["result"]["id"]
             secret = call(OWNER,action="put",namespace="alpha",kind="secret",content="secret canary")["result"]["id"]

@@ -23,6 +23,28 @@ def probe(root):
     result = scan_plugin(source, source="https://github.com/skillsharer/hermes-spmem.git")
     allowed, reason = should_allow_plugin_install(result)
     assert allowed is True and result.verdict == "safe" and not result.findings, reason
+    # Scan exactly the repository tracked by Git, including CI and the administrator launcher.
+    import subprocess
+    repo = source.parents[1]
+    checkout = root / "repository"
+    checkout.mkdir()
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=repo).decode().split("\0")
+    for relative in filter(None, tracked):
+        origin = repo / relative
+        assert origin.is_file() and not origin.is_symlink(), relative
+        dest = checkout / relative
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origin, dest)
+    from local_memory import __version__
+    import yaml
+    manifest = yaml.safe_load((checkout / "plugin.yaml").read_text(encoding="utf-8"))
+    assert manifest["version"] == __version__ and manifest["author"] == "skillsharer"
+    for name in ("plugin.yaml", "__init__.py", "desktop/plugin.js"):
+        assert (checkout / name).read_bytes() == (source / name).read_bytes()
+    result = scan_plugin(checkout, source="https://github.com/skillsharer/hermes-spmem.git")
+    allowed, reason = should_allow_plugin_install(result)
+    print("Repository scan", result.verdict, len(result.findings), "findings")
+    assert allowed is True and result.verdict == "safe", reason
     shutil.copytree(source, home / "plugins" / plugin, ignore=shutil.ignore_patterns("__pycache__"))
     config = home / "config.yaml"
     settings = json.loads(config.read_text(encoding="utf-8"))

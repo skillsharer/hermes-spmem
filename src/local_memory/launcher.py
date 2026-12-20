@@ -21,7 +21,6 @@ import subprocess
 import tempfile
 import uuid
 
-from .ipc import request
 from .service import namespace, string
 
 SYSTEMD_RUN = "/usr/bin/systemd-run"
@@ -94,29 +93,22 @@ def task_unit(*, unit, uid, gid, rootfs, socket_path, credential_path, ttl, comm
 
 
 def _owner_request(socket_path, owner, payload):
-    """Child drops root privileges before connecting; kernel confirms owner UID."""
-    read_fd, write_fd = os.pipe()
-    pid = os.fork()
-    if pid == 0:
-        os.close(read_fd)
-        try:
-            os.setgroups([])
-            os.setgid(owner.pw_gid)
-            os.setuid(owner.pw_uid)
-            response = request(socket_path, payload, expected_uid=owner.pw_uid)
-            with os.fdopen(write_fd, "wb") as stream:
-                stream.write(json.dumps(response).encode())
-            os._exit(0)
-        except BaseException:
-            os._exit(1)
-    os.close(write_fd)
-    with os.fdopen(read_fd, "rb") as stream:
-        data = stream.read(1_000_000)
-    _, status = os.waitpid(pid, 0)
-    if status or not data:
+    """Run only the lease exchange in a fresh, unprivileged interpreter."""
+    uid, gid = owner.pw_uid, owner.pw_gid
+    if uid <= 0 or gid <= 0 or payload.get("action") not in {"grant", "revoke_lease"}:
+        raise PermissionError("Invalid owner exchange")
+    # The OS sets credentials before exec. The helper inherits neither the
+    # administrator's interpreter state nor open files, cwd or user packages.
+    process = subprocess.run(
+        [sys.executable, "-I", "-B", "-m", "local_memory.lease_exchange",
+         str(uid), str(gid), str(socket_path)],
+        user=uid, group=gid, extra_groups=[], close_fds=True, cwd="/", env=CLEAN_ENV,
+        input=json.dumps(payload).encode(), stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL, timeout=15, umask=0o077)
+    if process.returncode or not process.stdout:
         raise RuntimeError("Owner request failed")
-    answer = json.loads(data)
-    if not answer.get("ok"):
+    answer = json.loads(process.stdout)
+    if answer.get("ok") is not True:
         raise PermissionError("Owner request denied")
     return answer["result"]
 

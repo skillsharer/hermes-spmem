@@ -2,7 +2,7 @@
 
 For the guided provider and vault trial, see [Graphical setup](SETUP.md). The Git installation below installs the status panel separately.
 
-Version 0.7.0 adds a standalone, read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
+Version 0.8.0 provides a standalone, read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
 
 ## Install from the Desktop GUI
 
@@ -12,17 +12,19 @@ The standalone plugin has two parts. Its Desktop component draws the page and it
 2. Open **Capabilities → Plugins**. Select **+ (Install from Git)**. Use the repository field and paste this exact value.
 
    ```text
-   https://github.com/skillsharer/hermes-spmem/tree/main/integrations/secure-memory-status
+   https://github.com/skillsharer/hermes-spmem
    ```
 
 3. Choose **Review repository**. Under **Advanced**, pin the full 40-character commit you reviewed. For a known checkout, `git rev-parse HEAD` prints it. Confirm the reviewed revision and that the installer detects both **Agent** and **Desktop**. Stop if the repository, permissions or components differ. The app needs Git access to the repository. Never paste a repository token into this field.
 4. Install and enable both components. Complete steps 4 and 5 below to enable status reporting and open the page. Skip the CLI installation in step 3.
 
-Use the full folder URL above or the shorthand `skillsharer/hermes-spmem/integrations/secure-memory-status`. Both select the same [unified plugin package](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks). The only shipped files are `plugin.yaml`, `__init__.py` and `desktop/plugin.js`.
+**Identify the plugin.** Hermes can show **User** as the installation source. Look for **Secure memory by skillsharer** in the description, version **0.8.0**, and the ID `secure-memory-status`. Verify the repository and revision independently. The author field is self-declared.
 
-**If a prior review was blocked**, discard it and start a fresh review with the folder URL. Do not force installation. A report listing `src/local_memory/launcher.py` or CI workflows indicates the full repository was selected. That launcher changes OS identities and has no role in the status plugin. Stop if the selected package includes these files or Hermes reports a dangerous verdict. If the folder URL is unsupported, use the shorthand or the CLI below.
+**Upgrading from 0.7.0.** The previous nested package has the same ID. Updating it keeps its existing source. To change to the repository URL, uninstall the old status plugin in that profile first, then start a fresh review. Leave the separate Python provider and vault in place.
 
-The [installer test](../tests/desktop_install_probe.cjs) exercises both forms against local Git. The [gateway probe](../tests/standalone_gateway_probe.py) requires a clean upstream plugin scan before registration.
+**Security review.** The root install includes the repository's development and deployment files. The [unified plugin](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks) registers only the status RPC and Desktop settings page. It never runs the administrator launcher or installs provider dependencies. The Linux launcher is a separate, privileged deployment tool. Never run it from a user-writable plugin directory. Use an administrator-owned installation as described in [deployment](DEPLOYMENT.md).
+
+The [installer test](../tests/desktop_install_probe.cjs) checks the original GitHub URL and both legacy identifiers with local Git. The [gateway probe](../tests/standalone_gateway_probe.py) requires a safe verdict on the full tracked tree and zero findings on the standalone package. Hermes may still report medium and low findings on the full tree. Review the report and stop if Hermes blocks installation. Never disable the scanner.
 
 ## Provider setup and CLI alternative
 

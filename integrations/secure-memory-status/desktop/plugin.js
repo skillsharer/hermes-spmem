@@ -106,7 +106,7 @@ function Page() {
 export default {
   id: 'secure-memory-status',
   name: 'Secure memory',
-  description: 'Read-only permissions for the active gateway profile.',
+  description: 'By skillsharer. Read-only permissions for the active gateway profile.',
   defaultEnabled: false,
   register(ctx) {
     ctx.registerSettingsPage({ id: 'access', title: 'Secure memory', render: () => h(Page) })

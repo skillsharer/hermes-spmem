@@ -16,13 +16,16 @@ async function probe(root) {
   for (const id of [folder, source]) {
     assert.deepEqual(installer.resolvePluginGitUrl(id), { gitUrl: url + '.git', subdir })
   }
-  const repo = path.join(root, 'fixture')
+  const repo = path.join(root, 'fixture.git')
   const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
   for (const file of ['plugin.yaml', '__init__.py', 'desktop/plugin.js']) {
     const dest = path.join(repo, subdir, file)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     const original = path.join(__dirname, '..', subdir, file)
-    assert.ok(!fs.existsSync(path.join(__dirname, '..', file)), 'Keep the installer scoped to the plugin')
+    const published = path.join(__dirname, '..', file)
+    assert.deepEqual(fs.readFileSync(published), fs.readFileSync(original))
+    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
+    fs.copyFileSync(published, path.join(repo, file))
     fs.copyFileSync(original, dest)
   }
   git('init', '-q', '-b', 'main')
@@ -35,8 +38,9 @@ async function probe(root) {
   process.env.GIT_CONFIG_VALUE_0 = url + '.git'
   process.env.GIT_ALLOW_PROTOCOL = 'file'
   const sha = git('rev-parse', 'HEAD')
-  for (const id of [folder, source]) {
-    const target = path.join(root, id === folder ? 'folder-install' : 'shorthand-install')
+  for (const [index, id] of [url, folder, source].entries()) {
+    process.env.GIT_CONFIG_VALUE_0 = installer.resolvePluginGitUrl(id).gitUrl
+    const target = path.join(root, 'install-' + index)
     const review = await installer.probePluginRepo('git', id, { ref: sha })
     assert.ok(review.ok, review.error)
     assert.equal(review.sha, sha)
