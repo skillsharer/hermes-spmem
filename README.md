@@ -24,7 +24,7 @@ Existing Hermes files are outside the vault. Use test data only.
 
 ## Hermes Desktop
 
-In **Capabilities → Plugins → + → Install from Git**, enter `skillsharer/hermes-spmem/integrations/secure-memory-status`. Review both components before installing. [GUI setup](docs/STANDALONE_DESKTOP.md#install-from-the-desktop-gui) also covers the separate Python provider requirement.
+In **Capabilities → Plugins → + → Install from Git**, enter `https://github.com/skillsharer/hermes-spmem`. Review both components before installing. [GUI setup](docs/STANDALONE_DESKTOP.md#install-from-the-desktop-gui) also covers the separate Python provider requirement.
 
 The optional [status plugin](docs/STANDALONE_DESKTOP.md) uses public SDK hooks. It shows allowed actions and time remaining under **Settings → Plugins → Secure memory**. Install it separately in the restricted task profile. Metadata sharing is off by default. The older source patch is unnecessary for this page.
 

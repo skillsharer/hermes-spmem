@@ -1,0 +1,8 @@
+name: secure-memory-status
+label: Secure memory
+version: "0.7.0"
+description: "Read-only task permissions in Desktop Settings. Exposes plugin.secure-memory-status.status to authorized gateway clients only when LOCAL_MEMORY_DESKTOP_STATUS=1."
+provides_tools: []
+provides_hooks: []
+optional_env:
+  - LOCAL_MEMORY_DESKTOP_STATUS

@@ -12,15 +12,17 @@ The standalone plugin has two parts. Its Desktop component draws the page and it
 2. Open **Capabilities → Plugins**. Select **+ (Install from Git)**. Use the repository field and paste this exact value.
 
    ```text
-   skillsharer/hermes-spmem/integrations/secure-memory-status
+   https://github.com/skillsharer/hermes-spmem
    ```
 
 3. Choose **Review repository**. Under **Advanced**, pin the full 40-character commit you reviewed. For a known checkout, `git rev-parse HEAD` prints it. Confirm the reviewed revision and that the installer detects both **Agent** and **Desktop**. Stop if the repository, permissions or components differ. The app needs Git access to the repository. Never paste a repository token into this field.
 4. Install and enable both components. Complete steps 4 and 5 below to enable status reporting and open the page. Skip the CLI installation in step 3.
 
-The native Electron resolver interprets the slash after the repository as a subdirectory. Do not paste the CLI's hash shorthand into this field. The root repository contains the Python project and no top-level plugin manifest. A catalog listing is unnecessary for Git installation.
+The root follows the [Hermes Desktop SDK unified package layout](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks). The agent loads `plugin.yaml` and `__init__.py`. Desktop loads `desktop/plugin.js`. The smaller `skillsharer/hermes-spmem/integrations/secure-memory-status` source remains available. Choose one source per profile.
 
-The [installer test](../tests/desktop_install_probe.cjs) uses upstream Electron code to parse the exact source string, inspect both components and install the reviewed Desktop code from a disposable local Git repository. This tests the Desktop installer independently of a remote clone, agent-side installation and an interactive Electron window.
+**No agent or Desktop plugin artifacts found?** Older revisions including `f1f4366` only carry the nested package. Start a new review on main and check that all three files exist at the reviewed revision. A plain GitHub URL selects the root. Do not append a subdirectory directly to an HTTPS repository URL. If pinned to an older revision, use the smaller source above.
+
+The [installer test](../tests/desktop_install_probe.cjs) redirects the GitHub URL to a disposable local repository. It checks the missing-artifacts case, verifies identical files across both paths, then tests detection and Desktop installation for both. It does not exercise GitHub authentication, live gateway registration or the interactive window.
 
 ## Provider setup and CLI alternative
 
