@@ -12,18 +12,17 @@ async function probe(root) {
   const subdir = 'integrations/' + name
   const source = 'skillsharer/hermes-spmem/' + subdir
   const url = 'https://github.com/skillsharer/hermes-spmem'
-  assert.equal(installer.resolvePluginGitUrl(url).subdir, null)
-  assert.deepEqual(installer.resolvePluginGitUrl(source), {
-    gitUrl: 'https://github.com/skillsharer/hermes-spmem.git', subdir
-  })
+  const folder = url + '/tree/main/' + subdir
+  for (const id of [folder, source]) {
+    assert.deepEqual(installer.resolvePluginGitUrl(id), { gitUrl: url + '.git', subdir })
+  }
   const repo = path.join(root, 'fixture')
   const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim()
   for (const file of ['plugin.yaml', '__init__.py', 'desktop/plugin.js']) {
     const dest = path.join(repo, subdir, file)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     const original = path.join(__dirname, '..', subdir, file)
-    const published = path.join(__dirname, '..', file)
-    assert.deepEqual(fs.readFileSync(published), fs.readFileSync(original), file)
+    assert.ok(!fs.existsSync(path.join(__dirname, '..', file)), 'Keep the installer scoped to the plugin')
     fs.copyFileSync(original, dest)
   }
   git('init', '-q', '-b', 'main')
@@ -33,19 +32,11 @@ async function probe(root) {
   // Exercise the real URL parser and clone path without contacting GitHub.
   process.env.GIT_CONFIG_COUNT = '1'
   process.env.GIT_CONFIG_KEY_0 = 'url.' + local + '.insteadOf'
-  process.env.GIT_CONFIG_VALUE_0 = url
+  process.env.GIT_CONFIG_VALUE_0 = url + '.git'
   process.env.GIT_ALLOW_PROTOCOL = 'file'
-  const missing = await installer.probePluginRepo('git', url, { ref: git('rev-parse', 'HEAD') })
-  assert.ok(!missing.agent && !missing.desktop)
-  for (const file of ['plugin.yaml', '__init__.py', 'desktop/plugin.js']) {
-    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true })
-    fs.copyFileSync(path.join(__dirname, '..', file), path.join(repo, file))
-  }
-  git('add', '.')
-  git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'publish root package')
   const sha = git('rev-parse', 'HEAD')
-  for (const id of [url, local + '#' + subdir]) {
-    const target = path.join(root, id === url ? 'root-install' : 'subdir-install')
+  for (const id of [folder, source]) {
+    const target = path.join(root, id === folder ? 'folder-install' : 'shorthand-install')
     const review = await installer.probePluginRepo('git', id, { ref: sha })
     assert.ok(review.ok, review.error)
     assert.equal(review.sha, sha)

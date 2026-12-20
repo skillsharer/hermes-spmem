@@ -19,6 +19,10 @@ def probe(root):
     os.environ.pop("LOCAL_MEMORY_DESKTOP_STATUS", None)
     plugin = "secure-memory-status"
     source = Path(__file__).resolve().parents[1] / "integrations" / plugin
+    from hermes_cli.plugins_install_scan import scan_plugin, should_allow_plugin_install
+    result = scan_plugin(source, source="https://github.com/skillsharer/hermes-spmem.git")
+    allowed, reason = should_allow_plugin_install(result)
+    assert allowed is True and result.verdict == "safe" and not result.findings, reason
     shutil.copytree(source, home / "plugins" / plugin, ignore=shutil.ignore_patterns("__pycache__"))
     config = home / "config.yaml"
     settings = json.loads(config.read_text(encoding="utf-8"))

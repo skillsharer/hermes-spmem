@@ -12,17 +12,17 @@ The standalone plugin has two parts. Its Desktop component draws the page and it
 2. Open **Capabilities → Plugins**. Select **+ (Install from Git)**. Use the repository field and paste this exact value.
 
    ```text
-   https://github.com/skillsharer/hermes-spmem
+   https://github.com/skillsharer/hermes-spmem/tree/main/integrations/secure-memory-status
    ```
 
 3. Choose **Review repository**. Under **Advanced**, pin the full 40-character commit you reviewed. For a known checkout, `git rev-parse HEAD` prints it. Confirm the reviewed revision and that the installer detects both **Agent** and **Desktop**. Stop if the repository, permissions or components differ. The app needs Git access to the repository. Never paste a repository token into this field.
 4. Install and enable both components. Complete steps 4 and 5 below to enable status reporting and open the page. Skip the CLI installation in step 3.
 
-The root follows the [Hermes Desktop SDK unified package layout](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks). The agent loads `plugin.yaml` and `__init__.py`. Desktop loads `desktop/plugin.js`. The smaller `skillsharer/hermes-spmem/integrations/secure-memory-status` source remains available. Choose one source per profile.
+Use the full folder URL above or the shorthand `skillsharer/hermes-spmem/integrations/secure-memory-status`. Both select the same [unified plugin package](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks). The only shipped files are `plugin.yaml`, `__init__.py` and `desktop/plugin.js`.
 
-**No agent or Desktop plugin artifacts found?** Older revisions including `f1f4366` only carry the nested package. Start a new review on main and check that all three files exist at the reviewed revision. A plain GitHub URL selects the root. Do not append a subdirectory directly to an HTTPS repository URL. If pinned to an older revision, use the smaller source above.
+**If a prior review was blocked**, discard it and start a fresh review with the folder URL. Do not force installation. A report listing `src/local_memory/launcher.py` or CI workflows indicates the full repository was selected. That launcher changes OS identities and has no role in the status plugin. Stop if the selected package includes these files or Hermes reports a dangerous verdict. If the folder URL is unsupported, use the shorthand or the CLI below.
 
-The [installer test](../tests/desktop_install_probe.cjs) redirects the GitHub URL to a disposable local repository. It checks the missing-artifacts case, verifies identical files across both paths, then tests detection and Desktop installation for both. It does not exercise GitHub authentication, live gateway registration or the interactive window.
+The [installer test](../tests/desktop_install_probe.cjs) exercises both forms against local Git. The [gateway probe](../tests/standalone_gateway_probe.py) requires a clean upstream plugin scan before registration.
 
 ## Provider setup and CLI alternative
 
