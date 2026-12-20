@@ -103,6 +103,8 @@ class Editor:
         self.kind.current(0)
         self.kind.pack(fill="x", pady=4)
         ttk.Button(left, text="New record", command=lambda: self.run(self.new)).pack(fill="x")
+        if not self.session.live:
+            ttk.Button(left, text="Import MEMORY.md or USER.md", command=lambda: self.run(self.import_memory)).pack(fill="x")
         self.heading = ttk.Label(body, wraplength=460)
         self.heading.pack(anchor="w")
         actions = ttk.Frame(body)
@@ -182,6 +184,26 @@ class Editor:
     def previous(self):
         if self.clean():
             self.show(self.session.inspect(self.record["previous_id"]))
+
+    def import_memory(self):
+        from tkinter import filedialog, messagebox
+        from .service import namespace
+        if not self.clean():
+            return
+        try:
+            scope = namespace(self.scope.get())
+        except ValueError:
+            self.note.set("Enter the destination namespace first.")
+            return
+        source = filedialog.askopenfilename(title="Select a trusted MEMORY.md or USER.md")
+        if not source or not messagebox.askyesno("Import for review?",
+                f"Import {source} as one inactive fact into {scope}? The plaintext original stays in place. "
+                "Only approve after checking for secrets and unrelated personal data."):
+            return
+        record_id = self.session.import_memory(Path(source), scope)
+        self.refresh()
+        self.show(self.session.inspect(record_id))
+        self.note.set("Encrypted proposal created. The original still exists. Review before approval.")
 
     def new(self):
         from .service import namespace

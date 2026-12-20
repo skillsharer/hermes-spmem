@@ -53,6 +53,17 @@ class OwnerSession:
             raise PermissionError("Locked")
         return self.service.execute(self.service.owner_uid, {"action": action, **args})
 
+    def import_memory(self, path, scope):
+        from .maintenance import import_document
+        import stat
+        if self.live or not self.active():
+            raise PermissionError("Unlock the offline editor first")
+        path = Path(path)
+        if (path.name not in {"MEMORY.md", "USER.md"} or not path.is_absolute()
+                or not stat.S_ISREG(path.lstat().st_mode) or path.resolve() != path):
+            raise ValueError("Choose a trusted regular memory file")
+        return import_document(self.service.vault, path, scope, "fact")
+
     def records(self):
         after = ""
         rows = []

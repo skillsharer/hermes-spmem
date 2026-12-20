@@ -20,7 +20,7 @@ def validate_config(config):
 
 
 def check():
-    import yaml  # supplied by the Hermes Python environment
+    import hermes_yaml as yaml  # use Hermes’s own parser
     from local_memory.hermes_provider import SecureMemoryProvider
     from plugins.memory import load_memory_provider
     from hermes_constants import get_hermes_home
@@ -53,3 +53,37 @@ def main():
         return 1
     print("Secure memory preflight passed. This does not verify Hermes runtime isolation.")
     return 0
+
+
+def desktop_snapshot(config):
+    """Diagnose the active gateway without publishing records or identity details."""
+    from hermes_constants import get_hermes_home
+    from pathlib import Path
+    try:
+        from local_memory.hermes_provider import SecureMemoryProvider
+        from local_memory.task_client import TaskClient
+        from plugins.memory import load_memory_provider
+    except ImportError:
+        return {"state": "missing_provider"}
+    bound = os.environ.get("LOCAL_MEMORY_HERMES_HOME")
+    if not bound:
+        return {"state": "locked"}
+    if Path(bound).resolve() != Path(get_hermes_home()).resolve():
+        return {"state": "unavailable"}
+    try:
+        validate_config(config)
+    except ValueError:
+        client = TaskClient.from_env()
+        try:
+            if client.check():
+                return {"state": "partial"}
+        finally:
+            client.close()
+        return {"state": "unavailable"}
+    provider = load_memory_provider("secure_memory", register_skills=False)
+    if type(provider) is not SecureMemoryProvider:
+        return {"state": "missing_provider"}
+    result = provider.connection_status()
+    if result["state"] != "ready" and os.environ.get("LOCAL_MEMORY_STRICT") == "1":
+        return {"state": "locked"}
+    return result

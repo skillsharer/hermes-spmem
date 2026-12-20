@@ -49,3 +49,14 @@ it('ignores a late response from a previous gateway profile', async () => {
   await act(async () => { finish({ state: 'ready', actions: ['read'], remaining_seconds: 60 }) })
   expect(screen.queryByText('Read records')).toBeNull()
 })
+
+it('guides setup without collecting credentials and verifies the current gateway', async () => {
+  sdk.host.request.mockResolvedValueOnce({ state: 'wrong_provider' })
+  render(page().render())
+  await screen.findByText(/Select secure_memory as the memory provider/)
+  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByText('Next'))
+  expect(screen.queryByRole('textbox')).toBeNull()
+  sdk.host.request.mockResolvedValueOnce({ state: 'locked' })
+  fireEvent.click(screen.getByText('Verify now'))
+  await screen.findByText(/Locked/)
+})

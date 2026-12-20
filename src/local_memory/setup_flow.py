@@ -78,8 +78,15 @@ def install(python, wheel):
 
 
 @contextmanager
-def checked_profile(python, account, endpoint, token, model, port, status=False):
+def checked_profile(python, account, endpoint, token, model, port, status=False, saved=None, configure=False):
     owner = other_account(account)
+    if configure and saved is None:
+        raise ValueError("Select the target config.yaml")
+    if saved is not None:
+        if (not saved.is_absolute() or saved.name != "config.yaml" or saved.is_symlink()
+                or not saved.is_file() or saved.resolve() != saved):
+            raise ValueError("Select a regular local config.yaml")
+        model, port = "temporary", 8000
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve() / "task"
         private_directory(root)
@@ -88,11 +95,13 @@ def checked_profile(python, account, endpoint, token, model, port, status=False)
         args = SimpleNamespace(model=model, port=int(port), token_file=path, pipe=endpoint,
                                socket=endpoint, owner_uid=owner, owner_sid=owner)
         env = task_environment(root, args)
+        if saved is not None:
+            env.update(HERMES_HOME=str(saved.parent), LOCAL_MEMORY_HERMES_HOME=str(saved.parent))
         client = TaskClient.from_env(env)
         try:
             if set(client.check()) != {"read", "search"}:
                 raise PermissionError("Expected read and search only")
-            if status:
+            if saved is None:
                 plugin = "secure-memory-status"
                 profile = Path(env["HERMES_HOME"])
                 config = profile / "config.yaml"
@@ -103,8 +112,13 @@ def checked_profile(python, account, endpoint, token, model, port, status=False)
                     dest = profile / "plugins" / plugin / name
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     write_private(dest, (assets() / plugin / name).read_text(encoding="utf-8"))
+            if status:
                 env["LOCAL_MEMORY_DESKTOP_STATUS"] = "1"
-            _run(python, "-c", "from local_memory.hermes_check import check; check()",
+            env["LOCAL_MEMORY_STRICT"] = "1"
+            if configure:
+                _run(python, "-c", "from local_memory.setup_profile import apply; apply()",
+                     cwd=root, env=env, check=True)
+            _run(python, "-c", "from local_memory.setup_profile import verify; verify()",
                  cwd=root, env=env, check=True)
             yield env
         finally:
@@ -114,4 +128,7 @@ def checked_profile(python, account, endpoint, token, model, port, status=False)
 def assets():
     if getattr(sys, "frozen", False):
         return Path(sys._MEIPASS)
-    return Path(__file__).resolve().parents[2] / "integrations"
+    source = Path(__file__).resolve().parents[2] / "integrations"
+    if (source / "secure-memory-status").is_dir():
+        return source
+    return Path(sys.prefix) / "share" / "hermes-spmem"

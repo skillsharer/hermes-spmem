@@ -2,11 +2,11 @@
 
 For the guided provider and vault trial, see [Graphical setup](SETUP.md). The Git installation below installs the status panel separately.
 
-Version 0.8.1 provides a standalone, read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
+Version 0.9.0 provides a guided setup and read-only status page. It uses the public Desktop settings and gateway RPC hooks found in [Hermes 59ddb548](https://github.com/NousResearch/hermes-agent/tree/59ddb5483fa01671593b8ecaf3583566c0d1aa0a). No Hermes source changes or renderer rebuild are required by the plugin. Compatibility with individual packaged releases is unverified. Use synthetic data in a separate restricted task profile.
 
 ## Install from the Desktop GUI
 
-The standalone plugin has two parts. Its Desktop component draws the page and its agent component answers the status request. The encrypted memory provider is a separate Python dependency. A successful GUI install does not provision a vault, choose the provider or create a lease.
+For an existing profile with the wrong provider, follow [profile repair](SETUP.md#repair-an-existing-profile). The standalone plugin has two parts. Its Desktop component draws the page and its agent component answers the status request. The encrypted memory provider is a separate Python dependency. A successful GUI install does not provision a vault, choose the provider or create a lease.
 
 1. Complete steps 1 and 2 below for the restricted task profile. Use the native Desktop app connected to that gateway.
 2. Open **Capabilities → Plugins**. Select **+ (Install from Git)**. Use the repository field and paste this exact value.
@@ -18,7 +18,7 @@ The standalone plugin has two parts. Its Desktop component draws the page and it
 3. Choose **Review repository**. For Git update checks, leave **Advanced → Ref** blank. Verify the commit shown in review. Enter a full 40-character SHA only if you want to stay on that revision until a manual reinstall. Confirm the reviewed revision and that the installer detects both **Agent** and **Desktop**. Stop if the repository, permissions or components differ. The app needs Git access to the repository. Never paste a repository token into this field.
 4. Install and enable both components. Complete steps 4 and 5 below to enable status reporting and open the page. Skip the CLI installation in step 3.
 
-**Identify the plugin.** Hermes controls the **Git** or **User** source badge. The Desktop title and manifest label identify the publisher. Look for **Secure memory by skillsharer** in the description, version **0.8.1**, and the ID `secure-memory-status`. Verify the repository and revision independently. The author field is self-declared.
+**Identify the plugin.** Hermes controls the **Git** or **User** source badge. The Desktop title and manifest label identify the publisher. Look for **Secure memory by skillsharer** in the description, version **0.9.0**, and the ID `secure-memory-status`. Verify the repository and revision independently. The author field is self-declared.
 
 ### Diagnose missing updates
 
@@ -41,7 +41,7 @@ Find `secure-memory-status`. The [Hermes updater](https://github.com/NousResearc
 
 Older nested installs use the same plugin ID. If changing sources, remove the old status plugin first. Leave the Python provider and encrypted vault in place. Git plugin updates replace the plugin files. They do not update a separately installed Python provider. Restart Desktop and start a fresh chat after applying an update.
 
-**Security review.** The root install includes the repository's development and deployment files. The [unified plugin](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks) registers only the status RPC and Desktop settings page. It never runs the administrator launcher or installs provider dependencies. The Linux launcher is a separate, privileged deployment tool. Never run it from a user-writable plugin directory. Use an administrator-owned installation as described in [deployment](DEPLOYMENT.md).
+**Security review.** The root install includes the repository's development and deployment files. The [unified plugin](https://github.com/NousResearch/hermes-agent/blob/f96408c40f1aed2a6b67c7561b9def9ae5a8da62/apps/docs/content/en/developer-guide/desktop-plugin-sdk.md#one-package-both-sdks) registers the status RPC, Desktop settings page and a native memory tool guard for strict launches. It never runs the administrator launcher or installs provider dependencies. The Linux launcher is a separate, privileged deployment tool. Never run it from a user-writable plugin directory. Use an administrator-owned installation as described in [deployment](DEPLOYMENT.md).
 
 The [installer test](../tests/desktop_install_probe.cjs) checks the original GitHub URL and both legacy identifiers with local Git. The [gateway probe](../tests/standalone_gateway_probe.py) requires a safe verdict on the full tracked tree and zero findings on the standalone package. Hermes may still report medium and low findings on the full tree. Review the report and stop if Hermes blocks installation. Never disable the scanner.
 
@@ -77,7 +77,7 @@ If you previously applied the experimental developer patch, [reverse it](../inte
 
 ## Data boundary and removal
 
-The gateway method `plugin.secure-memory-status.status` accepts an empty object. Only the gateway's current profile is considered. The response is either unavailable or a bounded lifetime and a list of permitted action names. It excludes scope names, record contents, paths, lease tokens and exception details. The handler never invokes a credential check. A status lookup creates a local lease audit event.
+The gateway method `plugin.secure-memory-status.status` accepts an empty object. Only the gateway's current profile is considered. The response is a coarse setup state or a bounded lifetime and a list of permitted action names. It excludes scope names, record contents, paths, lease tokens and exception details. The handler never invokes a credential check. A status lookup creates a local lease audit event.
 
 The Desktop page uses the existing gateway connection, which can be remote. Clients with session-control access may request the same metadata. Use a local-only gateway if that information must stay on the machine. Treat renderer plugins as trusted code. The provider does not control where Hermes sends ordinary conversation content.
 

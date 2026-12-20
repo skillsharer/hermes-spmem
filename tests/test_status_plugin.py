@@ -46,3 +46,20 @@ class PluginTests(unittest.TestCase):
             self.assertEqual(plugin.status({}), {"state":"unavailable"})
         self.snapshot.side_effect = RuntimeError("sensitive exception")
         self.assertEqual(plugin.status({}), {"state":"unavailable"})
+
+    def test_strict_hook_blocks_native_only(self):
+        from unittest.mock import Mock
+        ctx = Mock()
+        plugin.register(ctx)
+        ctx.register_hook.assert_called_once_with("pre_tool_call", plugin.guard_native)
+        with patch.dict(os.environ, {"LOCAL_MEMORY_STRICT": "1"}):
+            self.assertEqual(plugin.guard_native(tool_name="memory")["action"], "block")
+            self.assertEqual(plugin.guard_native(tool_name="session_search")["action"], "block")
+            self.assertIsNone(plugin.guard_native(tool_name="secure_memory_search"))
+        with patch.dict(os.environ, {"LOCAL_MEMORY_STRICT": "0"}):
+            self.assertIsNone(plugin.guard_native(tool_name="memory"))
+
+    def test_diagnostics_are_closed_enums(self):
+        for state in ("partial", "wrong_provider", "missing_provider", "locked"):
+            self.snapshot.return_value = dict(state=state, content="hidden", token="private")
+            self.assertEqual(plugin.status({}), {"state":state})

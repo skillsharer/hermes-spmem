@@ -16,6 +16,7 @@ from local_memory.vault import Vault
 def probe(root):
     home = create_profile(root, "synthetic", 8000)
     os.environ["HERMES_HOME"] = str(home)
+    os.environ["LOCAL_MEMORY_HERMES_HOME"] = str(home)
     os.environ.pop("LOCAL_MEMORY_DESKTOP_STATUS", None)
     plugin = "secure-memory-status"
     source = Path(__file__).resolve().parents[1] / "integrations" / plugin
@@ -55,6 +56,9 @@ def probe(root):
     from hermes_constants import set_hermes_home_override, reset_hermes_home_override
     from local_memory.hermes_provider import SecureMemoryProvider
 
+    from plugins.memory import _is_memory_provider_dir
+    for package in (checkout, source):
+        assert not _is_memory_provider_dir(package), "Status plugin must not appear in the provider selector"
     handler = plugin_rpc_handler("plugin.secure-memory-status.status")
     assert callable(handler), "Plugin RPC was not discovered"
     with Vault(root / "private" / "test.db", secrets.token_urlsafe(32)) as vault:

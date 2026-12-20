@@ -1,9 +1,11 @@
 name: secure-memory-status
+kind: standalone
 label: Secure memory by skillsharer
-version: "0.8.1"
+version: "0.9.0"
 author: skillsharer
-description: "Secure memory by skillsharer. Read-only task permissions in Desktop Settings. Exposes plugin.secure-memory-status.status to authorized gateway clients only when LOCAL_MEMORY_DESKTOP_STATUS=1."
+description: "Secure memory by skillsharer. Guided setup and status. Strict launches block native memory and session search tools. Exposes plugin.secure-memory-status.status to authorized gateway clients only when LOCAL_MEMORY_DESKTOP_STATUS=1."
 provides_tools: []
-provides_hooks: []
+provides_hooks: [pre_tool_call]
 optional_env:
   - LOCAL_MEMORY_DESKTOP_STATUS
+  - LOCAL_MEMORY_STRICT

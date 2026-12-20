@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hermes-spmem"
-version = "0.8.1"
+version = "0.9.0"
 description = "Experimental local, scoped and encrypted agent memory service"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,3 +26,7 @@ where = ["src"]
 
 [project.entry-points."hermes_agent.memory_providers"]
 secure_memory = "local_memory.hermes_provider:SecureMemoryProvider"
+
+[tool.setuptools.data-files]
+"share/hermes-spmem/secure-memory-status" = ["integrations/secure-memory-status/__init__.py", "integrations/secure-memory-status/plugin.yaml"]
+"share/hermes-spmem/secure-memory-status/desktop" = ["integrations/secure-memory-status/desktop/plugin.js"]

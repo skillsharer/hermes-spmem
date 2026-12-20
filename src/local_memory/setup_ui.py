@@ -125,7 +125,9 @@ class Wizard:
         self.account = self.field("Owner UID or SID")
         self.address = self.field("Endpoint")
         self.token = self.field("Lease", secret=True)
-        self.model = self.field("Local model ID")
+        self.config = self.field("Saved config.yaml", browse=True)
+        self.label("Blank uses a temporary profile. Saved profiles must already use a local custom model at 127.0.0.1 with no fallbacks.")
+        self.model = self.field("Trial model ID")
         self.port = self.field("Local port", "8000")
         self.desktop = self.field("Desktop executable", browse=True)
         self.status = tk.BooleanVar()
@@ -134,7 +136,8 @@ class Wizard:
         self.footer()
         self.button("Install provider", self.provision)
         self.button("Check connection", lambda: self.connect(False))
-        self.button("Try Desktop", lambda: self.connect(True))
+        self.button("Apply to profile", lambda: self.connect(False, True))
+        self.button("Launch Desktop", lambda: self.connect(True))
 
     def provision(self):
         python = Path(self.python.get())
@@ -158,9 +161,19 @@ class Wizard:
         install(python, source)
         return "Provider discovered. Now grant access in the owner account."
 
-    def connect(self, launch):
+    def connect(self, launch, configure=False):
         if self.worker:
             return
+        saved = Path(self.config.get()) if self.config.get() else None
+        if configure:
+            if not saved:
+                self.note.set("Select your task profile config.yaml first.")
+                return
+            if not messagebox.askyesno("Change this profile?",
+                    f"{saved}\n\nQuit Hermes first. Select secure_memory and disable native memory, USER.md, "
+                    "recall spill, nudges and session search. Existing files are retained. "
+                    "Changes persist even if the final verification fails. Continue?"):
+                return
         app = Path(self.desktop.get()) if launch else None
         if launch and (not app.is_absolute() or not app.is_file() or
                        not messagebox.askyesno("Experimental Desktop trial",
@@ -170,7 +183,7 @@ class Wizard:
         token = self.token.get()
         self.token.delete(0, "end")
         self.run(self.trial, app, Path(self.python.get()), self.account.get(), self.address.get(),
-                 token, self.model.get(), self.port.get(), self.status.get())
+                 token, self.model.get(), self.port.get(), self.status.get(), saved, configure)
 
     def trial(self, app, *args):
         with checked_profile(*args) as env:
@@ -180,7 +193,9 @@ class Wizard:
                         env[key] = os.environ[key]
                 self.events.put(("note", "Check Settings → Plugins in Desktop. Quit Desktop to finish."))
                 subprocess.run([str(app)], cwd=env["HERMES_HOME"], env=env, check=True)
-                return "Desktop process exited. Temporary profile removed."
+                return "Desktop process exited. Temporary lease file removed."
+        if args[-1]:
+            return "Saved and verified. Re-enter the lease and launch with this same profile."
         return "Live provider check passed. Re-enter the lease for a Desktop trial."
 
     def run(self, fn, *args):
@@ -193,7 +208,7 @@ class Wizard:
                 result = {
                     self.serve: "Check account, namespace, vault permissions and create/unlock choice.",
                     self.install_provider: "Check the setup wheel, Hermes environment, pip and dependencies.",
-                }.get(fn, "Check the interpreter, owner, lease expiry, model and executable.")
+                }.get(fn, "Setup stopped. Check local model, selected config, interpreter, lease and provider version. Recheck saved settings before restarting.")
             self.events.put(("done", result))
         self.worker = threading.Thread(target=work)
         self.worker.start()

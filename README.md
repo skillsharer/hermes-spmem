@@ -1,5 +1,5 @@
 # Local secure agent memory
-**v0.8.1 — [Graphical setup preview](docs/SETUP.md) for the encrypted vault, Hermes provider and optional [Desktop status panel](docs/STANDALONE_DESKTOP.md). Native builds and Desktop profile inheritance remain unverified.**
+**v0.9.0 — [Graphical setup preview](docs/SETUP.md) for the encrypted vault, Hermes provider and optional [Desktop status panel](docs/STANDALONE_DESKTOP.md). Native builds and Desktop profile inheritance remain unverified.**
 
 See the [reproducible benchmark suite](benchmarks/REPRODUCE.md), [public dataset results](benchmarks/REPRODUCE.md#reference-measurements), [three-way memory comparison](benchmarks/RESULTS.md#v054-memory-context) and [Desktop roadmap](docs/ROADMAP.md).
 
@@ -10,7 +10,9 @@ or call memory/embedding APIs. The repository name is retained for now.
 
 ## Try it in Hermes
 
-Already installed? [Check live recall, corrections and access controls](benchmarks/LIVE.md) using disposable records.
+**If Hermes still reads MEMORY.md or USER.md**, follow [Repair an existing profile](docs/SETUP.md#repair-an-existing-profile). The Git plugin ID is `secure-memory-status`. The Python memory provider is `secure_memory`. Enabling the plugin alone leaves native memory settings unchanged.
+
+Already connected? [Check live recall, corrections and access controls](benchmarks/LIVE.md) using disposable records.
 
 Run these commands from the repository in your activated Hermes environment.
 
@@ -26,9 +28,9 @@ Existing Hermes files are outside the vault. Use test data only.
 
 ## Hermes Desktop
 
-In **Capabilities → Plugins → + → Install from Git**, enter `https://github.com/skillsharer/hermes-spmem`. Look for **Secure memory** by **skillsharer**, version 0.8.1. Review both components before installing. Leave **Ref** empty for native Git update checks. An explicit commit pin disables those checks. [GUI setup](docs/STANDALONE_DESKTOP.md#install-from-the-desktop-gui) also covers the separate Python provider requirement.
+In **Capabilities → Plugins → + → Install from Git**, enter `https://github.com/skillsharer/hermes-spmem`. Look for **Secure memory** by **skillsharer**, version 0.9.0. Review both components before installing. Leave **Ref** empty for native Git update checks. An explicit commit pin disables those checks. [GUI setup](docs/STANDALONE_DESKTOP.md#install-from-the-desktop-gui) also covers the separate Python provider requirement.
 
-The optional [status plugin](docs/STANDALONE_DESKTOP.md) uses public SDK hooks. It shows allowed actions and time remaining under **Settings → Plugins → Secure memory**. Install it separately in the restricted task profile. Metadata sharing is off by default. The older source patch is unnecessary for this page.
+The [setup and status plugin](docs/STANDALONE_DESKTOP.md) uses public SDK hooks. It shows allowed actions and time remaining under **Settings → Plugins → Secure memory**. Guided launches require it in the restricted task profile. Metadata sharing is off by default. The older source patch is unnecessary for this page.
 
 ## Edit encrypted memory
 

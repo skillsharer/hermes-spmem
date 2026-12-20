@@ -11,7 +11,7 @@ git rev-parse HEAD
 git clone --filter=blob:none --no-checkout https://github.com/NousResearch/hermes-agent.git ../hermes-bench
 git -C ../hermes-bench checkout --detach 59ddb5483fa01671593b8ecaf3583566c0d1aa0a
 uv sync --locked --python 3.12
-uv pip install --python .venv/bin/python ../hermes-bench fastapi
+uv pip install --python .venv/bin/python -e ../hermes-bench fastapi pyyaml ruamel.yaml packaging rich python-dotenv httpx requests prompt_toolkit
 export PYTHONPATH="$(cd ../hermes-bench && pwd)"
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python benchmarks/reproduce.py --out run-01
